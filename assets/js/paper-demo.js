@@ -44,6 +44,9 @@
   const path = (points, sx, sy) => points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(2)},${sy(p[1]).toFixed(2)}`).join(" ");
 
   function controls(root, frames, render, timeLabel, milliseconds = 100) {
+    root.querySelectorAll("button, input, select").forEach((control) => {
+      control.disabled = false;
+    });
     const slider = $(root, "input[type=range]");
     const play = $(root, ".play-toggle"),
       previous = $(root, ".previous-frame"),
@@ -422,6 +425,9 @@
     $(root, ".demo-status").hidden = true;
   }
   document.querySelectorAll(".paper-demo").forEach((root) => {
+    root.querySelectorAll("button, input, select").forEach((control) => {
+      control.disabled = true;
+    });
     Promise.resolve()
       .then(() => (root.dataset.demo === "guidance" ? guidance(root) : bff(root)))
       .catch((error) => {
