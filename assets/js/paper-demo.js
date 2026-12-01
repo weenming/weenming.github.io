@@ -34,7 +34,7 @@
       text(svg, v, left - 9, sy(v) + 4, { "text-anchor": "end" });
     });
     el("rect", { x: left, y: top, width: right - left, height: bottom - top, class: "plot-border" }, svg);
-    text(svg, labels[0], width - 25, bottom + 24, { "text-anchor": "end" });
+    text(svg, labels[0], (left + right) / 2, height - 3, { "text-anchor": "middle" });
     text(svg, labels[1], left - 2, 12);
     const clipId = `plot-clip-${svg.id}`;
     el("rect", { x: left, y: top, width: right - left, height: bottom - top }, el("clipPath", { id: clipId }, el("defs", {}, svg)));
@@ -185,11 +185,69 @@
       b = value < 0 ? [114, 202, 221] : [250, 171, 128];
     return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(",")})`;
   }
+  function pcaView(root, data) {
+    const svg = $(root, "#pca-plot"),
+      axes = $(root, "#pca-axes");
+    let projection, paths, marker, halo, plane;
+    const ratio = data.pca.explained_variance_ratio;
+    const name = (k) => `PC${k + 1} (${(ratio[k] * 100).toFixed(1)}%)`;
+    const color = (k) => {
+      const u = k / (data.frames.length - 1);
+      const a = [120, 201, 228],
+        b = [255, 174, 136];
+      return `rgb(${a.map((v, i) => Math.round(v + u * (b[i] - v))).join(",")})`;
+    };
+    function draw(index) {
+      if (plane !== axes.value) {
+        plane = axes.value;
+        svg.replaceChildren();
+        const [a, b] = plane.split(",").map(Number);
+        const scores = data.pca.scores.map((v) => [v[a], v[b]]);
+        const rx = Math.max(...scores.map((v) => Math.abs(v[0]))) * 1.12;
+        const ry = Math.max(...scores.map((v) => Math.abs(v[1]))) * 1.12;
+        const tick = (v) => Number(v.toPrecision(2));
+        projection = plot(
+          svg,
+          [-rx, rx, -ry, ry],
+          [
+            [tick(-rx * 0.7), 0, tick(rx * 0.7)],
+            [tick(-ry * 0.7), 0, tick(ry * 0.7)],
+          ],
+          [name(a), name(b)]
+        );
+        paths = [];
+        for (let k = 1; k < scores.length; k++) {
+          paths.push(
+            el(
+              "path",
+              { d: path([scores[k - 1], scores[k]], projection.sx, projection.sy), stroke: color(k), "stroke-width": 2, fill: "none" },
+              projection.layer
+            )
+          );
+        }
+        halo = el("circle", { r: 10, fill: mint, opacity: 0.15 }, projection.layer);
+        marker = el("circle", { r: 4.5, fill: mint, stroke: "#0c1c25", "stroke-width": 1.5 }, projection.layer);
+        $(root, ".pca-description").textContent = `${name(a)} + ${name(b)} · all 393,216 weights. Each axis has its own fixed scale.`;
+      }
+      const [a, b] = plane.split(",").map(Number),
+        score = data.pca.scores[index];
+      paths.forEach((p, k) => p.setAttribute("opacity", k < index ? ".9" : ".13"));
+      [marker, halo].forEach((p) => {
+        p.setAttribute("cx", projection.sx(score[a]));
+        p.setAttribute("cy", projection.sy(score[b]));
+      });
+      marker.setAttribute("fill", color(index));
+    }
+    return draw;
+  }
+
   async function bff(root) {
     const response = await fetch(root.dataset.source);
     if (!response.ok) throw new Error(`Could not load the replay (${response.status}).`);
     const data = await response.json(),
       frames = data.frames;
+    const drawPCA = pcaView(root, data);
+    const basis = $(root, "#weight-basis");
     const phase = plot(
       $(root, "#belief-plot"),
       [-28, 28, 0, 56],
@@ -265,6 +323,7 @@
       root,
       frames,
       (index) => {
+        drawPCA(index);
         const frame = frames[index],
           layer = Number(layerSelect.value),
           mode = modeSelect.value;
@@ -320,12 +379,18 @@
       },
       (frame) => `time = ${frame.time.toFixed(2)} · observation ${frame.observations_seen}`
     );
-    [layerSelect, modeSelect].forEach((select) =>
+    [layerSelect, modeSelect, $(root, "#pca-axes")].forEach((select) =>
       select.addEventListener("change", () => {
         ctl.pause();
         ctl.redraw();
       })
     );
+    basis.addEventListener("change", () => {
+      ctl.pause();
+      $(root, ".pca-view").hidden = basis.value !== "pca";
+      $(root, ".matrix-view").hidden = basis.value !== "matrix";
+      ctl.redraw();
+    });
     $(root, ".demo-status").hidden = true;
   }
   document.querySelectorAll(".paper-demo").forEach((root) => {
