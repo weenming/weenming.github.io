@@ -6,8 +6,8 @@ inline: false
 related_posts: false
 ---
 
-In this paper, we proposed a new theoretical framework for the energy guidance of flow matching, providing 
-a new perspective to execute theoretically justified plug-and-play guidance for flow matching models. 
+In this paper, we proposed a new theoretical framework for the energy guidance of flow matching, providing
+a new perspective to execute theoretically justified plug-and-play guidance for flow matching models.
 
 Previously, the energy guidance of diffusion models can be more straightforwardly derived from score matching, which is not the case for flow matching models. Thus, we derived the exact energy guidance for flow matching models in a different way. Then, based on the
 new framework, we further propose a family of different approximation guidance methods, and evaluated their performance on different tasks

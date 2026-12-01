@@ -1,40 +1,67 @@
 ---
-layout: about
-title: about
+layout: default
+title: About
 permalink: /
-subtitle: <a href='#https://ai4s.lab.westlake.edu.cn/'>AI for Scientific Simulation and Discovery Lab</a>, <a href='#https://en-soe.westlake.edu.cn/'>Engineering School, Westlake University</a>.
-profile:
-  align: right
-  image: prof_pic.jpg
-  image_circular: false # crops the image to make it circular
-  more_info: 
-    <p>Westlake University</p>
-    <p>Hangzhou, Zhejiang, 310030</p>
-
-selected_papers: true # includes a list of papers marked as "selected={true}"
-social: true # includes social icons at the bottom of the page
-
+personal_site: true
+description: Ruiqi Feng, PhD student at Westlake University and intern at UniforceAI. Research at the intersection of artificial intelligence and physics.
 announcements:
-  enabled: true # includes a list of news items
-  scrollable: true # adds a vertical scroll bar if there are more than 3 news items
-  limit: 5 # leave blank to include all the news in the `_news` folder
-
-latest_posts:
-  enabled: false
-  scrollable: true # adds a vertical scroll bar if there are more than 3 new posts items
-  limit: 3 # leave blank to include all the blog posts
+  enabled: true
+  scrollable: false
+  limit: 5
 ---
 
+<div class="personal-site personal-home">
+  <section class="home-hero" aria-labelledby="home-name">
+    <div>
+      <h1 class="home-name" id="home-name">Ruiqi Feng</h1>
+      <p class="home-tagline">Machine learning for the physical world.</p>
+      <div class="home-bio">
+        <p>I am a PhD student at <a href="https://en-soe.westlake.edu.cn/">Westlake University</a>, advised by <a href="https://tailin.org/">Prof. Tailin Wu</a> in the <a href="https://ai4s.lab.westlake.edu.cn/">AI for Scientific Simulation and Discovery Lab</a>. I am also an intern at <a href="https://www.uniforceai.com/">UniforceAI (原力引擎)</a>.</p>
+        <p>My research interests lie at the intersection of artificial intelligence and physics, with a particular focus on AI for magnetically confined fusion.</p>
+      </div>
+      <ul class="home-topics" aria-label="Research interests">
+        <li>Generative modeling</li>
+        <li>Scientific machine learning</li>
+        <li>Magnetic confinement fusion</li>
+      </ul>
+      <nav class="home-social-links" aria-label="Profile links">
+        <a href="https://scholar.google.com/citations?user=7yE7WQQAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" aria-hidden="true"></i></a>
+        <a href="https://github.com/weenming" aria-label="GitHub" title="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+        <a href="mailto:fengruiqi@westlake.edu.cn" aria-label="Email" title="Email"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
+      </nav>
+    </div>
+    <aside class="home-sidebar" aria-label="Profile photograph">
+      <div class="home-portrait-block">
+        {% include figure.liquid path="assets/img/prof_pic.jpg" loading="eager" sizes="(max-width: 480px) 120px, (max-width: 760px) 180px, 284px" class="home-portrait" alt="Ruiqi Feng sitting on a beach" cache_bust=true %}
+      </div>
+      <p class="home-location">Westlake University<br>Hangzhou, China</p>
+    </aside>
+  </section>
 
-Hi there! I am currently a PhD student in the Engineering School of Westlake University, advised by [Prof. Tailin Wu](https://tailin.org/). 
+  <section class="home-section" aria-labelledby="selected-heading">
+    <div class="home-section-heading">
+      <h2 id="selected-heading">Selected publications</h2>
+      <a href="{{ '/publications/' | relative_url }}">All publications</a>
+    </div>
+    <p class="home-authorship-note">* Equal contribution · † Corresponding author</p>
+    {% include selected_papers.liquid %}
+  </section>
 
-My research interests lie at the intersection of artificial intelligence and physics, as well as other natural sciences.
+  <section class="home-section" aria-labelledby="news-heading">
+    <div class="home-section-heading">
+      <h2 id="news-heading">News</h2>
+      <a href="{{ '/news/' | relative_url }}">All updates</a>
+    </div>
+    {% include news.liquid limit=true %}
+  </section>
 
-Explore [UniforceAI (原力引擎)](https://www.uniforceai.com/), which develops AI software for scientific simulation, intelligent diagnostics, generative design, and control of complex physical systems.
+  <section class="home-section home-background" aria-labelledby="background-heading">
+    <h2 id="background-heading">Background</h2>
+    <p>In the spring of 2023, I was an exchange student at NC State University, advised by <a href="https://sites.google.com/ncsu.edu/xiaorui/">Prof. Xiaorui Liu</a>. Previously, I was an undergraduate in the physics department at Fudan University, mentored by <a href="https://scholar.google.es/citations?user=Tm6iemoAAAAJ&amp;hl=es">Prof. Lei Shi</a>.</p>
+  </section>
 
-In the spring of 2023, I was an exchange student at NC State University where I was advised by [Prof. Xiaorui Liu](https://sites.google.com/ncsu.edu/xiaorui/).
-Prior to that, I was an undergraduate in the physics department at Fudan University, mentored by [Prof. Lei Shi](https://scholar.google.es/citations?user=Tm6iemoAAAAJ&hl=es).
-
-<!-- Here is my [Google Scholar](https://scholar.google.com/citations?user=7yE7WQQAAAAJ&hl=en) and [CV](/files/resume.pdf).
- -->
-
+  <section class="home-contact" aria-label="Contact">
+    <p>For research discussions and collaborations</p>
+    <a href="mailto:fengruiqi@westlake.edu.cn">fengruiqi@westlake.edu.cn</a>
+  </section>
+</div>
