@@ -77,6 +77,31 @@
         d = cdf(x0, y0);
       return [a[0] - b[0] - c[0] + d[0], a[1] - b[1] - c[1] + d[1], a[2] - b[2] - c[2] + d[2]];
     }
+    // CDF derivative of the same cellwise-constant quadrature density.
+    // No smoothing or derivative of the discontinuous endpoint energy is used.
+    function massCdf(x, y) {
+      const gx = Math.max(0, Math.min(n, (x - lo) / h)),
+        gy = Math.max(0, Math.min(n, (y - lo) / h));
+      const ix = Math.min(n - 1, Math.floor(gx)),
+        iy = Math.min(n - 1, Math.floor(gy));
+      const fx = gx - ix,
+        fy = gy - iy,
+        a = iy * stride + ix,
+        b = a + 1,
+        c = a + stride,
+        d = c + 1;
+      const m = (1 - fy) * ((1 - fx) * mass[a] + fx * mass[b]) + fy * ((1 - fx) * mass[c] + fx * mass[d]);
+      const dx = x > lo && x < hi ? ((1 - fy) * (mass[b] - mass[a]) + fy * (mass[d] - mass[c])) / h : 0;
+      const dy = y > lo && y < hi ? ((1 - fx) * (mass[c] - mass[a]) + fx * (mass[d] - mass[b])) / h : 0;
+      return [m, dx, dy];
+    }
+    function massRectangle(x0, y0, x1, y1) {
+      const a = massCdf(x1, y1),
+        b = massCdf(x0, y1),
+        c = massCdf(x1, y0),
+        d = massCdf(x0, y0);
+      return [a[0] - b[0] - c[0] + d[0], a[1] - b[1] - c[1] + d[1], a[2] - b[2] - c[2] + d[2]];
+    }
     function velocity(t, x, y) {
       if (t <= 1e-8) return [mean[0] - x, mean[1] - y, Math.abs(x) <= 1 && Math.abs(y) <= 1 ? 0.25 : 0];
       if (t >= 1 - 1e-8) {
@@ -92,7 +117,50 @@
       if (q[0] < 1e-13 * total) return [0, 0, 0];
       return [(q[1] / q[0] - x) / (1 - t), (q[2] / q[0] - y) / (1 - t), q[0] / (4 * (1 - t) ** 2) / total];
     }
-    return { n, total, mean, velocity, rectangle };
+    return { n, total, mean, velocity, rectangle, massRectangle };
+  }
+  function makeCEGField(base, guided, options = {}) {
+    const clip = options.cegClip === undefined ? 1 : options.cegClip;
+    const cutoff = options.cegEndTime === undefined ? 0.95 : options.cegEndTime;
+    const finiteDifference = options.cegGradient === "finite-difference";
+    const fdStep = options.cegFDStep || 0.001;
+    function posteriorMass(table, t, x, y) {
+      const r = (1 - t) / t,
+        cx = x / t,
+        cy = y / t;
+      return table.massRectangle(cx - r, cy - r, cx + r, cy + r);
+    }
+    function logZ(t, x, y) {
+      if (t <= 1e-8) return Math.log(guided.total / base.total);
+      const p = posteriorMass(base, t, x, y),
+        q = posteriorMass(guided, t, x, y);
+      return p[0] > 1e-12 * base.total && q[0] > 1e-12 * guided.total ? Math.log(q[0] / p[0]) : NaN;
+    }
+    function gradient(t, x, y) {
+      if (t <= 1e-8) return [0, 0];
+      const p = posteriorMass(base, t, x, y),
+        q = posteriorMass(guided, t, x, y);
+      if (p[0] <= 1e-12 * base.total || q[0] <= 1e-12 * guided.total) return [0, 0];
+      if (finiteDifference) {
+        const a = logZ(t, x + fdStep, y),
+          b = logZ(t, x - fdStep, y),
+          c = logZ(t, x, y + fdStep),
+          d = logZ(t, x, y - fdStep);
+        return [
+          Number.isFinite(a) && Number.isFinite(b) ? (a - b) / (2 * fdStep) : 0,
+          Number.isFinite(c) && Number.isFinite(d) ? (c - d) / (2 * fdStep) : 0,
+        ];
+      }
+      return [(q[1] / q[0] - p[1] / p[0]) / t, (q[2] / q[0] - p[2] / p[0]) / t];
+    }
+    function velocity(t, x, y) {
+      const v = base.velocity(Math.min(t, cutoff), x, y);
+      if (t > cutoff + 1e-10) return [0, 0, v[2]];
+      const g = gradient(t, x, y),
+        clamp = (u) => Math.max(-clip, Math.min(clip, u));
+      return [v[0] + clamp(g[0]), v[1] + clamp(g[1]), v[2]];
+    }
+    return { velocity, gradient, logZ, cutoff, clip, gradientMode: finiteDifference ? "finite-difference" : "exact derivative of quadrature" };
   }
   function rng(seed) {
     return function () {
@@ -124,6 +192,7 @@
     const base = makeTable(n, false),
       guided = makeTable(n, true),
       random = rng(options.seed === undefined ? 20261201 : options.seed);
+    const ceg = makeCEGField(base, guided, options);
     const a = new Float64Array(particleCount * 2);
     // Stratified source sample reduces demo sampling noise without choosing outcomes.
     let rows = Math.floor(Math.sqrt(particleCount));
@@ -133,6 +202,7 @@
       a[2 * k] = -1 + (2 * ((k % cols) + random())) / cols;
       a[2 * k + 1] = -1 + (2 * (Math.floor(k / cols) + random())) / rows;
     }
+    const c = a.slice();
     const b = a.slice(),
       frames = [],
       every = steps / (frameCount - 1),
@@ -156,13 +226,27 @@
           t: round(t),
           base: Array.from(a, round),
           guided: Array.from(b, round),
+          ceg: Array.from(c, round),
+          cegTime: round(Math.min(t, ceg.cutoff)),
           baseField: vectorFrame(base, t),
           guidedField: vectorFrame(guided, t),
+          cegField: vectorFrame(ceg, t),
+          meanEnergy: { base: meanEnergy(a), ceg: meanEnergy(c), guided: meanEnergy(b) },
         });
       if (step < steps) {
         rk4(a, t, dt, base.velocity);
         rk4(b, t, dt, guided.velocity);
+        // Stop exactly at the published CEG cutoff; subsequent display frames hold.
+        if (t < ceg.cutoff - 1e-10) {
+          const cegDt = Math.min(dt, ceg.cutoff - t);
+          rk4(c, t, cegDt, ceg.velocity);
+        }
       }
+    }
+    function meanEnergy(points) {
+      let total = 0;
+      for (let i = 0; i < points.length; i += 2) total += energy(points[i], points[i + 1]);
+      return total / (points.length / 2);
     }
     function modes(points) {
       const counts = Array(8).fill(0);
@@ -201,12 +285,21 @@
         baseMean: base.mean,
         guidedMean: guided.mean,
         centers,
-        endpointModeFractions: { base: modes(a), guided: modes(b) },
+        endpointModeFractions: { base: modes(a), guided: modes(b), ceg: modes(c) },
+        ceg: {
+          label: "Oracle CEG-form baseline: exact quadrature Z, not a trained CEG checkpoint replay.",
+          scale: 1,
+          componentClip: ceg.clip,
+          endTime: ceg.cutoff,
+          gradient: ceg.gradientMode,
+          fdStep: options.cegFDStep || 0.001,
+          densityMask: "Unguided reference density; actual transported CEG density is not analytically computed.",
+        },
       },
       frames,
     };
   }
-  const api = { energy, centers, makeTable, buildGuidanceDemo };
+  const api = { energy, centers, makeTable, makeCEGField, buildGuidanceDemo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GuidanceMath = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -101,21 +101,119 @@
     return { redraw: () => show(current), pause };
   }
 
+  function energyLandscape(root, data) {
+    const p = plot(
+      $(root, "#energy-plot"),
+      [-1.4, 1.4, -1.4, 1.4],
+      [
+        [-1, 0, 1],
+        [-1, 0, 1],
+      ],
+      ["x", "y"],
+      300
+    );
+    const first = -Math.PI + Math.PI / 8;
+    for (let k = 0; k < 8; k++) {
+      const a = first + (k * Math.PI) / 4,
+        b = a + Math.PI / 4;
+      const points = [
+        [0, 0],
+        [5 * Math.sin(a), 5 * Math.cos(a)],
+        [5 * Math.sin(b), 5 * Math.cos(b)],
+      ];
+      const polygon = el(
+        "path",
+        { d: path(points, p.sx, p.sy) + " Z", fill: `color-mix(in srgb, var(--demo-energy-low) ${100 - (k / 7) * 100}%, var(--demo-energy-high))` },
+        p.layer
+      );
+      el("title", {}, polygon).textContent = `J = ${k}; ${k === 0 ? "most preferred" : k === 7 ? "least preferred" : "lower is preferred"}`;
+    }
+    data.metadata.centers.forEach(([x, y]) => {
+      el("circle", { cx: p.sx(x), cy: p.sy(y), r: 13, fill: "var(--demo-plot)", opacity: 0.82 }, p.layer);
+      text(p.layer, window.GuidanceMath.energy(x, y), p.sx(x), p.sy(y) + 5, { "text-anchor": "middle", class: "sector-label" });
+    });
+  }
+
+  function energyHistory(root, data, methods) {
+    const p = plot(
+      $(root, "#energy-history-plot"),
+      [0, 1, 0, 7],
+      [
+        [0, 0.25, 0.5, 0.75, 1],
+        [0, 2, 4, 6],
+      ],
+      ["flow time", "mean J"],
+      300
+    );
+    const targetMean =
+      Array.from({ length: 8 }, (_, k) => k * Math.exp(-k)).reduce((a, b) => a + b, 0) /
+      Array.from({ length: 8 }, (_, k) => Math.exp(-k)).reduce((a, b) => a + b, 0);
+    el(
+      "line",
+      {
+        x1: p.sx(0),
+        x2: p.sx(1),
+        y1: p.sy(targetMean),
+        y2: p.sy(targetMean),
+        stroke: "var(--demo-muted)",
+        "stroke-dasharray": "4 4",
+        "stroke-width": 1,
+        opacity: 0.7,
+      },
+      p.layer
+    );
+    text(p.layer, "Target mean (endpoint)", p.sx(0.98), p.sy(targetMean) - 7, { "text-anchor": "end", class: "energy-target-label" });
+    const curves = methods.map(({ name, color }) => {
+      const frames = name === "ceg" ? data.frames.filter((f) => f.t <= data.metadata.ceg.endTime) : data.frames;
+      const points = frames.map((f) => [f.t, f.meanEnergy[name]]);
+      el("path", { d: path(points, p.sx, p.sy), stroke: color, "stroke-width": 1.5, opacity: 0.15, fill: "none" }, p.layer);
+      const past = el("path", { stroke: color, "stroke-width": 2, fill: "none" }, p.layer);
+      const marker = el("circle", { r: 3.5, fill: color, stroke: "var(--demo-plot)", "stroke-width": 1 }, p.layer);
+      return { name, past, marker };
+    });
+    const cursor = el("line", { y1: 20, y2: 262, stroke: "var(--demo-primary)", "stroke-width": 1.3, opacity: 0.7 }, p.layer);
+    return (index) => {
+      const frame = data.frames[index];
+      curves.forEach(({ name, past, marker }) => {
+        const frames = data.frames.slice(0, index + 1).filter((f) => name !== "ceg" || f.t <= data.metadata.ceg.endTime);
+        past.setAttribute(
+          "d",
+          path(
+            frames.map((f) => [f.t, f.meanEnergy[name]]),
+            p.sx,
+            p.sy
+          )
+        );
+        const t = name === "ceg" ? frame.cegTime : frame.t;
+        marker.setAttribute("cx", p.sx(t));
+        marker.setAttribute("cy", p.sy(frame.meanEnergy[name]));
+        $(root, `[data-energy="${name}"]`).textContent = frame.meanEnergy[name].toFixed(3);
+      });
+      cursor.setAttribute("x1", p.sx(frame.t));
+      cursor.setAttribute("x2", p.sx(frame.t));
+    };
+  }
+
   function guidance(root) {
     const data = window.GuidanceMath.buildGuidanceDemo();
-    const views = ["base", "guided"].map((name, panel) => {
-      const svg = $(root, `#${name}-plot`);
+    const methods = [
+      { name: "base", color: blue },
+      { name: "ceg", color: coral },
+      { name: "guided", color: mint },
+    ];
+    energyLandscape(root, data);
+    const showEnergy = energyHistory(root, data, methods);
+    const views = methods.map(({ name, color }) => {
       const p = plot(
-        svg,
+        $(root, `#${name}-plot`),
         [-1.4, 1.4, -1.4, 1.4],
         [
           [-1, 0, 1],
           [-1, 0, 1],
         ]
       );
-      const color = panel ? mint : blue;
       data.metadata.centers.forEach(([x, y], k) => {
-        const preference = panel ? data.metadata.expectedModeFractions.guided[k] : 0.125;
+        const preference = name === "base" ? 0.125 : data.metadata.expectedModeFractions.guided[k];
         el("circle", { cx: p.sx(x), cy: p.sy(y), r: 12, fill: color, opacity: 0.06 + (0.22 * preference) / 0.64 }, p.layer);
         el(
           "circle",
@@ -131,11 +229,13 @@
           p.layer
         );
       });
-      const trails = Array.from({ length: 200 }, () =>
+      const trails = Array.from({ length: data.metadata.particleCount }, () =>
         el("path", { stroke: color, "stroke-width": 0.65, "stroke-opacity": 0.22, fill: "none" }, p.layer)
       );
-      const arrows = Array.from({ length: 289 }, () => el("path", { stroke: color, "stroke-width": 0.95, fill: "none" }, p.layer));
-      const dots = Array.from({ length: 200 }, () => el("circle", { r: 2.25, fill: color, opacity: 0.95 }, p.layer));
+      const arrows = Array.from({ length: data.frames[0][`${name}Field`].length }, () =>
+        el("path", { stroke: color, "stroke-width": 0.95, fill: "none" }, p.layer)
+      );
+      const dots = Array.from({ length: data.metadata.particleCount }, () => el("circle", { r: 2.25, fill: color, opacity: 0.95 }, p.layer));
       return { name, p, dots, arrows, trails };
     });
     controls(
@@ -143,7 +243,9 @@
       data.frames,
       (index) => {
         const frame = data.frames[index];
+        showEnergy(index);
         for (const v of views) {
+          $(root, `[data-clock="${v.name}"]`).textContent = `t = ${(v.name === "ceg" ? frame.cegTime : frame.t).toFixed(2)}`;
           const points = frame[v.name];
           v.dots.forEach((dot, k) => {
             dot.setAttribute("cx", v.p.sx(points[k * 2]));
