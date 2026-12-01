@@ -330,3 +330,7 @@
     font-size: 28px;
   }
 }
+
+.paper-demo [hidden] {
+  display: none;
+}
