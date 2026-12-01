@@ -30,6 +30,8 @@ Hi there! I am currently a PhD student in the Engineering School of Westlake Uni
 
 My research interests lie at the intersection of artificial intelligence and physics, as well as other natural sciences.
 
+Explore [UniforceAI (原力引擎)](https://www.uniforceai.com/), which develops AI software for scientific simulation, intelligent diagnostics, generative design, and control of complex physical systems.
+
 In the spring of 2023, I was an exchange student at NC State University where I was advised by [Prof. Xiaorui Liu](https://sites.google.com/ncsu.edu/xiaorui/).
 Prior to that, I was an undergraduate in the physics department at Fudan University, mentored by [Prof. Lei Shi](https://scholar.google.es/citations?user=Tm6iemoAAAAJ&hl=es).
 
