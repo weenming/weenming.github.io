@@ -180,78 +180,114 @@
     {% capture periodical %}{{ entrytype }}{% if entrytype_text != "" and entryyear != "" %}, {% endif %}{{ entrymonth }}{{ entryyear }}{% endcapture %}
     <div class="periodical">
       {{ periodical | strip }}
+      {% if entry.award %}
+        <button
+          type="button"
+          class="award publication-highlight"
+          aria-expanded="false"
+          aria-controls="award-{{ entry.key }}"
+          title="{{ entry.award | strip_html | strip | escape }}"
+        >
+          {%- if entry.award_name %}{{ entry.award_name }}{% else %}Awarded{% endif -%}
+        </button>
+      {% endif %}
     </div>
     <div class="periodical">
       {{ entry.note | strip }}
     </div>
 
-    <!-- Links/Buttons -->
-    <div class="links">
-      {% if entry.award %}
-        <a class="award btn btn-sm z-depth-0" role="button">
-          {%- if entry.award_name %}{{ entry.award_name }}{% else %}Awarded{% endif -%}
-        </a>
-      {% endif %}
-      {% if entry.abstract %}
-        <a class="abstract btn btn-sm z-depth-0" role="button">Abs</a>
-      {% endif %}
-      {% if entry.doi %}
-        <a href="https://doi.org/{{ entry.doi }}" class="btn btn-sm z-depth-0" role="button">DOI</a>
-      {% endif %}
-      {% if entry.arxiv %}
-        <a href="http://arxiv.org/abs/{{ entry.arxiv }}" class="btn btn-sm z-depth-0" role="button">arXiv</a>
-      {% endif %}
-      {% if entry.bibtex_show %}
-        <a class="bibtex btn btn-sm z-depth-0" role="button">Bib</a>
-      {% endif %}
-      {% if entry.html %}
-        {% if entry.html contains '://' %}
-          <a href="{{ entry.html }}" class="btn btn-sm z-depth-0" role="button">HTML</a>
-        {% else %}
-          <a href="{{ entry.html | prepend: '/assets/html/' | relative_url }}" class="btn btn-sm z-depth-0" role="button">HTML</a>
-        {% endif %}
-      {% endif %}
+    <!-- Publication resources -->
+    <div class="links" aria-label="Publication resources">
       {% if entry.pdf %}
         {% if entry.pdf contains '://' %}
-          <a href="{{ entry.pdf }}" class="btn btn-sm z-depth-0" role="button">PDF</a>
+          <a href="{{ entry.pdf }}" class="pub-resource btn btn-sm z-depth-0">PDF</a>
         {% else %}
-          <a href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0" role="button">PDF</a>
+          <a href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}" class="pub-resource btn btn-sm z-depth-0">PDF</a>
         {% endif %}
+      {% endif %}
+      {% if entry.demo %}
+        <a href="{{ entry.demo }}" class="pub-resource btn btn-sm z-depth-0">Demo</a>
+      {% endif %}
+      {% if entry.blog %}
+        <a href="{{ entry.blog }}" class="pub-resource btn btn-sm z-depth-0">Blog</a>
+      {% endif %}
+      {% if entry.html %}
+        {% assign publication_html_label = 'Website' %}
+        {% assign publication_html_description = 'Publication website' %}
+        {% if entry.html contains 'arxiv.org/' %}
+          {% assign publication_html_label = 'arXiv' %}
+          {% assign publication_html_description = 'arXiv preprint' %}
+        {% elsif entry.html contains '10.21203/' or entry.html contains 'researchsquare.com/' %}
+          {% assign publication_html_label = 'Preprint' %}
+          {% assign publication_html_description = 'Research Square preprint' %}
+        {% elsif entry.booktitle %}
+          {% assign publication_html_description = 'Conference website' %}
+        {% elsif entry.journal %}
+          {% assign publication_html_description = 'Publisher website' %}
+        {% endif %}
+        {% if entry.html contains '://' %}
+          {% assign publication_html_url = entry.html %}
+        {% else %}
+          {% assign publication_html_url = entry.html | prepend: '/assets/html/' | relative_url %}
+        {% endif %}
+        <a href="{{ publication_html_url }}" class="pub-resource btn btn-sm z-depth-0" title="{{ publication_html_description }}">
+          {{- publication_html_label -}}
+        </a>
+      {% endif %}
+      {% if entry.arxiv %}
+        {% unless entry.html contains 'arxiv.org/' %}
+          <a href="https://arxiv.org/abs/{{ entry.arxiv }}" class="pub-resource btn btn-sm z-depth-0">arXiv</a>
+        {% endunless %}
+      {% endif %}
+      {% if entry.code %}
+        <a
+          href="{{ entry.code }}"
+          class="pub-code-link"
+          aria-label="{% if entry.code contains 'github.com/' %}GitHub code{% else %}Source code{% endif %} for {{ entry.title | escape }}"
+          title="{% if entry.code contains 'github.com/' %}GitHub{% else %}Source code{% endif %}"
+        >
+          <i class="{% if entry.code contains 'github.com/' %}fa-brands fa-github{% else %}fa-solid fa-code{% endif %}" aria-hidden="true"></i>
+        </a>
+      {% endif %}
+      {% if entry.website %}
+        <a href="{{ entry.website }}" class="pub-resource btn btn-sm z-depth-0" title="Project website">Project</a>
       {% endif %}
       {% if entry.supp %}
         {% if entry.supp contains '://' %}
-          <a href="{{ entry.supp }}" class="btn btn-sm z-depth-0" role="button">Supp</a>
+          <a href="{{ entry.supp }}" class="pub-secondary btn btn-sm z-depth-0">Supp</a>
         {% else %}
-          <a href="{{ entry.supp | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0" role="button">Supp</a>
+          <a href="{{ entry.supp | prepend: '/assets/pdf/' | relative_url }}" class="pub-secondary btn btn-sm z-depth-0">Supp</a>
         {% endif %}
       {% endif %}
       {% if entry.video and site.enable_video_embedding %}
-        <a class="abstract btn btn-sm z-depth-0" role="button">Video</a>
+        <button type="button" class="abstract pub-secondary btn btn-sm z-depth-0" aria-expanded="false">Video</button>
       {% elsif entry.video %}
-        <a href="{{ entry.video }}" class="btn btn-sm z-depth-0" role="button">Video</a>
-      {% endif %}
-      {% if entry.blog %}
-        <a href="{{ entry.blog }}" class="btn btn-sm z-depth-0" role="button">Blog</a>
-      {% endif %}
-      {% if entry.code %}
-        <a href="{{ entry.code }}" class="btn btn-sm z-depth-0" role="button">Code</a>
+        <a href="{{ entry.video }}" class="pub-secondary btn btn-sm z-depth-0">Video</a>
       {% endif %}
       {% if entry.poster %}
         {% if entry.poster contains '://' %}
-          <a href="{{ entry.poster }}" class="btn btn-sm z-depth-0" role="button">Poster</a>
+          <a href="{{ entry.poster }}" class="pub-secondary btn btn-sm z-depth-0">Poster</a>
         {% else %}
-          <a href="{{ entry.poster | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0" role="button">Poster</a>
+          <a href="{{ entry.poster | prepend: '/assets/pdf/' | relative_url }}" class="pub-secondary btn btn-sm z-depth-0">Poster</a>
         {% endif %}
       {% endif %}
       {% if entry.slides %}
         {% if entry.slides contains '://' %}
-          <a href="{{ entry.slides }}" class="btn btn-sm z-depth-0" role="button">Slides</a>
+          <a href="{{ entry.slides }}" class="pub-secondary btn btn-sm z-depth-0">Slides</a>
         {% else %}
-          <a href="{{ entry.slides | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0" role="button">Slides</a>
+          <a href="{{ entry.slides | prepend: '/assets/pdf/' | relative_url }}" class="pub-secondary btn btn-sm z-depth-0">Slides</a>
         {% endif %}
       {% endif %}
-      {% if entry.website %}
-        <a href="{{ entry.website }}" class="btn btn-sm z-depth-0" role="button">Website</a>
+      {% if entry.doi %}
+        {% unless entry.html contains entry.doi %}
+          <a href="https://doi.org/{{ entry.doi }}" class="pub-secondary btn btn-sm z-depth-0">DOI</a>
+        {% endunless %}
+      {% endif %}
+      {% if entry.abstract %}
+        <button type="button" class="abstract pub-secondary btn btn-sm z-depth-0" aria-expanded="false">Abs</button>
+      {% endif %}
+      {% if entry.bibtex_show %}
+        <button type="button" class="bibtex pub-secondary btn btn-sm z-depth-0" aria-expanded="false">Bib</button>
       {% endif %}
     </div>
     {% if site.enable_publication_badges %}
@@ -341,7 +377,7 @@
 
     {% if entry.award %}
       <!-- Hidden Award block -->
-      <div class="award hidden d-print-inline">
+      <div id="award-{{ entry.key }}" class="award hidden d-print-inline">
         <p>{{ entry.award | markdownify }}</p>
       </div>
     {% endif %}
