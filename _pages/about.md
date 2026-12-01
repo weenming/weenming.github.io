@@ -13,7 +13,6 @@ announcements:
 <div class="personal-site personal-home">
   <section class="home-hero" aria-labelledby="home-name">
     <div>
-      <p class="home-eyebrow">AI · Physics · Scientific discovery</p>
       <h1 class="home-name" id="home-name">Ruiqi Feng</h1>
       <p class="home-tagline">Machine learning for the physical world.</p>
       <div class="home-bio">
