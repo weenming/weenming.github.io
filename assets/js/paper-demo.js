@@ -43,7 +43,7 @@
   }
   const path = (points, sx, sy) => points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(2)},${sy(p[1]).toFixed(2)}`).join(" ");
 
-  function controls(root, frames, render, timeLabel) {
+  function controls(root, frames, render, timeLabel, milliseconds = 100) {
     const slider = $(root, "input[type=range]");
     const play = $(root, ".play-toggle"),
       previous = $(root, ".previous-frame"),
@@ -88,7 +88,7 @@
       if (current === frames.length - 1) show(0);
       play.textContent = "Pause";
       play.setAttribute("aria-pressed", "true");
-      timer = window.setInterval(() => show(current + 1), 100);
+      timer = window.setInterval(() => show(current + 1), milliseconds);
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pause();
@@ -238,10 +238,44 @@
     return draw;
   }
 
+  async function decodeReplay(response) {
+    const wrapper = await response.json();
+    if (wrapper.encoding !== "gzip-base64") return wrapper;
+    const compressed = Uint8Array.from(atob(wrapper.payload), (char) => char.charCodeAt(0));
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const data = await new Response(stream).json();
+    if (data.delta_encoding) {
+      const spec = data.delta_encoding;
+      data.frames.forEach((frame) => {
+        frame.weights = Array.from({ length: spec.weight_layers }, () => Array(spec.weight_entries));
+        frame.samples = Array.from({ length: spec.sample_count }, () => Array(spec.sample_dimensions));
+      });
+      data.weight_deltas.forEach((columns, layer) =>
+        columns.forEach((column, entry) => {
+          let value = 0;
+          column.forEach((delta, index) => {
+            value += delta;
+            data.frames[index].weights[layer][entry] = value / spec.weights_scale;
+          });
+        })
+      );
+      data.sample_deltas.forEach((column, coordinate) => {
+        let value = 0;
+        column.forEach((delta, index) => {
+          value += delta;
+          data.frames[index].samples[Math.floor(coordinate / spec.sample_dimensions)][coordinate % spec.sample_dimensions] =
+            value / spec.samples_scale;
+        });
+      });
+      delete data.weight_deltas;
+      delete data.sample_deltas;
+    }
+    return data;
+  }
   async function bff(root) {
     const response = await fetch(root.dataset.source);
     if (!response.ok) throw new Error(`Could not load the replay (${response.status}).`);
-    const data = await response.json(),
+    const data = await decodeReplay(response),
       frames = data.frames;
     const pcaResponse = await fetch(root.dataset.pcaSource);
     if (!pcaResponse.ok) throw new Error(`Could not load PCA (${pcaResponse.status}).`);
@@ -308,12 +342,12 @@
       $(root, "#observation-plot"),
       [0, frames.at(-1).time, 0, 56],
       [
-        [0, 5, 10, 15],
+        [0, frames.at(-1).time / 4, frames.at(-1).time / 2, (frames.at(-1).time * 3) / 4, frames.at(-1).time],
         [0, 20, 40],
       ],
       ["time", "z"],
       145,
-      800
+      root.clientWidth < 600 ? 400 : 800
     );
     const clean = el("path", { stroke: coral, "stroke-width": 1.1, fill: "none" }, observation.layer);
     const noisy = el("path", { stroke: blue, "stroke-width": 0.65, "stroke-opacity": 0.55, fill: "none" }, observation.layer);
@@ -376,7 +410,8 @@
         cursor.setAttribute("x2", observation.sx(frame.time));
         $(root, ".observation-count").textContent = `${frame.observations_seen} observation${frame.observations_seen === 1 ? "" : "s"} received`;
       },
-      (frame) => `time = ${frame.time.toFixed(2)} · observation ${frame.observations_seen}`
+      (frame) => `time = ${frame.time.toFixed(2)} · update ${frame.observations_seen}`,
+      20
     );
     [layerSelect, modeSelect, $(root, "#pca-axes")].forEach((select) =>
       select.addEventListener("change", () => {
