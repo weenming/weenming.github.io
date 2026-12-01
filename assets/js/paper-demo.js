@@ -1,0 +1,442 @@
+/* SVG views and accessible, paused-by-default time controls for two paper notes. */
+(() => {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const mint = "var(--demo-primary)",
+    blue = "var(--demo-blue)",
+    coral = "var(--demo-coral)";
+  const $ = (root, selector) => root.querySelector(selector);
+  function el(tag, attrs = {}, parent) {
+    const node = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    if (parent) parent.append(node);
+    return node;
+  }
+  function text(parent, value, x, y, attrs = {}) {
+    const node = el("text", { x, y, ...attrs }, parent);
+    node.textContent = value;
+    return node;
+  }
+  function plot(svg, domain, ticks, labels = ["x", "y"], height = 360, width = 400) {
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const left = 44,
+      right = width - 30,
+      top = 20,
+      bottom = height - 38;
+    const sx = (v) => left + ((v - domain[0]) / (domain[1] - domain[0])) * (right - left);
+    const sy = (v) => bottom - ((v - domain[2]) / (domain[3] - domain[2])) * (bottom - top);
+    ticks[0].forEach((v) => {
+      el("line", { x1: sx(v), x2: sx(v), y1: top, y2: bottom, class: "plot-grid" }, svg);
+      text(svg, v, sx(v), bottom + 21, { "text-anchor": "middle" });
+    });
+    ticks[1].forEach((v) => {
+      el("line", { x1: left, x2: right, y1: sy(v), y2: sy(v), class: "plot-grid" }, svg);
+      text(svg, v, left - 9, sy(v) + 4, { "text-anchor": "end" });
+    });
+    el("rect", { x: left, y: top, width: right - left, height: bottom - top, class: "plot-border" }, svg);
+    text(svg, labels[0], (left + right) / 2, height - 3, { "text-anchor": "middle" });
+    text(svg, labels[1], left - 2, 12);
+    const clipId = `plot-clip-${svg.id}`;
+    el("rect", { x: left, y: top, width: right - left, height: bottom - top }, el("clipPath", { id: clipId }, el("defs", {}, svg)));
+    const layer = el("g", { "clip-path": `url(#${clipId})` }, svg);
+    return { sx, sy, layer };
+  }
+  const path = (points, sx, sy) => points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(2)},${sy(p[1]).toFixed(2)}`).join(" ");
+
+  function controls(root, frames, render, timeLabel, milliseconds = 100) {
+    root.querySelectorAll("button, input, select").forEach((control) => {
+      control.disabled = false;
+    });
+    const slider = $(root, "input[type=range]");
+    const play = $(root, ".play-toggle"),
+      previous = $(root, ".previous-frame"),
+      next = $(root, ".next-frame");
+    let current = 0,
+      timer = null;
+    slider.max = frames.length - 1;
+    function pause() {
+      window.clearInterval(timer);
+      timer = null;
+      play.textContent = "Play";
+      play.setAttribute("aria-pressed", "false");
+    }
+    function show(index) {
+      current = Math.max(0, Math.min(frames.length - 1, index));
+      slider.value = current;
+      $(root, "output").textContent = timeLabel(frames[current]);
+      slider.setAttribute("aria-valuetext", timeLabel(frames[current]));
+      $(root, ".frame-readout").textContent = `Frame ${current + 1} / ${frames.length}`;
+      previous.disabled = current === 0;
+      next.disabled = current === frames.length - 1;
+      render(current);
+      if (current === frames.length - 1) pause();
+    }
+    slider.addEventListener("input", () => {
+      pause();
+      show(Number(slider.value));
+    });
+    previous.addEventListener("click", () => {
+      pause();
+      show(current - 1);
+    });
+    next.addEventListener("click", () => {
+      pause();
+      show(current + 1);
+    });
+    play.addEventListener("click", () => {
+      if (timer) {
+        pause();
+        return;
+      }
+      if (current === frames.length - 1) show(0);
+      play.textContent = "Pause";
+      play.setAttribute("aria-pressed", "true");
+      timer = window.setInterval(() => show(current + 1), milliseconds);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) pause();
+    });
+    window.addEventListener("pagehide", pause);
+    show(0);
+    return { redraw: () => show(current), pause };
+  }
+
+  function guidance(root) {
+    const data = window.GuidanceMath.buildGuidanceDemo();
+    const views = ["base", "guided"].map((name, panel) => {
+      const svg = $(root, `#${name}-plot`);
+      const p = plot(
+        svg,
+        [-1.4, 1.4, -1.4, 1.4],
+        [
+          [-1, 0, 1],
+          [-1, 0, 1],
+        ]
+      );
+      const color = panel ? mint : blue;
+      data.metadata.centers.forEach(([x, y], k) => {
+        const preference = panel ? data.metadata.expectedModeFractions.guided[k] : 0.125;
+        el("circle", { cx: p.sx(x), cy: p.sy(y), r: 12, fill: color, opacity: 0.06 + (0.22 * preference) / 0.64 }, p.layer);
+        el(
+          "circle",
+          {
+            cx: p.sx(x),
+            cy: p.sy(y),
+            r: 24,
+            stroke: color,
+            "stroke-opacity": 0.12 + (0.3 * preference) / 0.64,
+            fill: "none",
+            "stroke-dasharray": "3 5",
+          },
+          p.layer
+        );
+      });
+      const trails = Array.from({ length: 200 }, () =>
+        el("path", { stroke: color, "stroke-width": 0.65, "stroke-opacity": 0.22, fill: "none" }, p.layer)
+      );
+      const arrows = Array.from({ length: 289 }, () => el("path", { stroke: color, "stroke-width": 0.95, fill: "none" }, p.layer));
+      const dots = Array.from({ length: 200 }, () => el("circle", { r: 2.25, fill: color, opacity: 0.95 }, p.layer));
+      return { name, p, dots, arrows, trails };
+    });
+    controls(
+      root,
+      data.frames,
+      (index) => {
+        const frame = data.frames[index];
+        for (const v of views) {
+          const points = frame[v.name];
+          v.dots.forEach((dot, k) => {
+            dot.setAttribute("cx", v.p.sx(points[k * 2]));
+            dot.setAttribute("cy", v.p.sy(points[k * 2 + 1]));
+            const tail = data.frames.slice(Math.max(0, index - 16), index + 1).map((f) => [f[v.name][k * 2], f[v.name][k * 2 + 1]]);
+            v.trails[k].setAttribute("d", path(tail, v.p.sx, v.p.sy));
+          });
+          frame[`${v.name}Field`].forEach(([x, y, vx, vy, density], k) => {
+            const speed = Math.hypot(vx, vy),
+              arrow = v.arrows[k];
+            if (density < 0.008 || speed < 0.01) {
+              arrow.setAttribute("opacity", "0");
+              return;
+            }
+            const length = Math.min(13, speed * 10),
+              dx = (vx / speed) * length,
+              dy = (-vy / speed) * length;
+            const ax = v.p.sx(x) - dx / 2,
+              ay = v.p.sy(y) - dy / 2,
+              bx = ax + dx,
+              by = ay + dy;
+            const ux = dx / length,
+              uy = dy / length;
+            arrow.setAttribute(
+              "d",
+              `M${ax},${ay} L${bx},${by} M${bx - 3 * ux + 2 * uy},${by - 3 * uy - 2 * ux} L${bx},${by} L${bx - 3 * ux - 2 * uy},${
+                by - 3 * uy + 2 * ux
+              }`
+            );
+            arrow.setAttribute("opacity", Math.min(0.55, 0.15 + density * 0.4));
+          });
+        }
+      },
+      (frame) => `t = ${frame.t.toFixed(2)}`
+    );
+    $(root, ".demo-status").hidden = true;
+  }
+
+  function diverging(value, maximum) {
+    const u = Math.min(1, Math.abs(value) / (maximum || 1));
+    const side = value < 0 ? "var(--demo-weight-negative)" : "var(--demo-weight-positive)";
+    return `color-mix(in srgb, var(--demo-weight-neutral) ${100 - u * 100}%, ${side})`;
+  }
+  function pcaView(root, data) {
+    const svg = $(root, "#pca-plot"),
+      axes = $(root, "#pca-axes");
+    let projection, paths, marker, halo, plane;
+    const ratio = data.pca.explained_variance_ratio;
+    const name = (k) => `PC${k + 1} (${(ratio[k] * 100).toFixed(1)}%)`;
+    const color = (k) => {
+      const u = k / (data.frames.length - 1);
+      return `color-mix(in srgb, var(--demo-blue) ${100 - u * 100}%, var(--demo-coral))`;
+    };
+    function draw(index) {
+      if (plane !== axes.value) {
+        plane = axes.value;
+        svg.replaceChildren();
+        const [a, b] = plane.split(",").map(Number);
+        const scores = data.pca.scores.map((v) => [v[a], v[b]]);
+        const rx = Math.max(...scores.map((v) => Math.abs(v[0]))) * 1.12;
+        const ry = Math.max(...scores.map((v) => Math.abs(v[1]))) * 1.12;
+        const tick = (v) => Number(v.toPrecision(2));
+        projection = plot(
+          svg,
+          [-rx, rx, -ry, ry],
+          [
+            [tick(-rx * 0.7), 0, tick(rx * 0.7)],
+            [tick(-ry * 0.7), 0, tick(ry * 0.7)],
+          ],
+          [name(a), name(b)]
+        );
+        paths = [];
+        for (let k = 1; k < scores.length; k++) {
+          paths.push(
+            el(
+              "path",
+              { d: path([scores[k - 1], scores[k]], projection.sx, projection.sy), stroke: color(k), "stroke-width": 2, fill: "none" },
+              projection.layer
+            )
+          );
+        }
+        halo = el("circle", { r: 10, fill: mint, opacity: 0.15 }, projection.layer);
+        marker = el("circle", { r: 4.5, fill: mint, stroke: "var(--demo-plot)", "stroke-width": 1.5 }, projection.layer);
+        $(root, ".pca-description").textContent = `${name(a)} + ${name(b)} · all 393,216 weights. Each axis has its own fixed scale.`;
+      }
+      const [a, b] = plane.split(",").map(Number),
+        score = data.pca.scores[index];
+      paths.forEach((p, k) => p.setAttribute("opacity", k < index ? ".9" : ".13"));
+      [marker, halo].forEach((p) => {
+        p.setAttribute("cx", projection.sx(score[a]));
+        p.setAttribute("cy", projection.sy(score[b]));
+      });
+      marker.setAttribute("fill", color(index));
+    }
+    return draw;
+  }
+
+  async function decodeReplay(response) {
+    const wrapper = await response.json();
+    if (wrapper.encoding !== "gzip-base64") return wrapper;
+    const compressed = Uint8Array.from(atob(wrapper.payload), (char) => char.charCodeAt(0));
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const data = await new Response(stream).json();
+    if (data.delta_encoding) {
+      const spec = data.delta_encoding;
+      data.frames.forEach((frame) => {
+        frame.weights = Array.from({ length: spec.weight_layers }, () => Array(spec.weight_entries));
+        frame.samples = Array.from({ length: spec.sample_count }, () => Array(spec.sample_dimensions));
+      });
+      data.weight_deltas.forEach((columns, layer) =>
+        columns.forEach((column, entry) => {
+          let value = 0;
+          column.forEach((delta, index) => {
+            value += delta;
+            data.frames[index].weights[layer][entry] = value / spec.weights_scale;
+          });
+        })
+      );
+      data.sample_deltas.forEach((column, coordinate) => {
+        let value = 0;
+        column.forEach((delta, index) => {
+          value += delta;
+          data.frames[index].samples[Math.floor(coordinate / spec.sample_dimensions)][coordinate % spec.sample_dimensions] =
+            value / spec.samples_scale;
+        });
+      });
+      delete data.weight_deltas;
+      delete data.sample_deltas;
+    }
+    return data;
+  }
+  async function bff(root) {
+    const response = await fetch(root.dataset.source);
+    if (!response.ok) throw new Error(`Could not load the replay (${response.status}).`);
+    const data = await decodeReplay(response),
+      frames = data.frames;
+    const pcaResponse = await fetch(root.dataset.pcaSource);
+    if (!pcaResponse.ok) throw new Error(`Could not load PCA (${pcaResponse.status}).`);
+    data.pca = await pcaResponse.json();
+    const drawPCA = pcaView(root, data);
+    const phase = plot(
+      $(root, "#belief-plot"),
+      [-28, 28, 0, 56],
+      [
+        [-20, 0, 20],
+        [0, 20, 40],
+      ],
+      ["x", "z"]
+    );
+    el(
+      "path",
+      {
+        d: path(
+          data.truth.map((s) => [s[0], s[2]]),
+          phase.sx,
+          phase.sy
+        ),
+        stroke: "var(--demo-context)",
+        "stroke-opacity": 0.13,
+        "stroke-width": 0.8,
+        fill: "none",
+      },
+      phase.layer
+    );
+    const trace = el("path", { stroke: coral, "stroke-opacity": 0.7, "stroke-width": 1.2, fill: "none" }, phase.layer);
+    const dots = Array.from({ length: data.provenance.samples_per_frame }, () => el("circle", { r: 2.7, fill: mint, opacity: 0.8 }, phase.layer));
+    const truth = el("circle", { r: 4.4, fill: coral, stroke: "var(--demo-bg)", "stroke-width": 1.5 }, phase.layer);
+    const svg = $(root, "#weight-plot");
+    svg.setAttribute("viewBox", "0 0 400 360");
+    const cells = [];
+    for (let row = 0; row < 16; row++)
+      for (let col = 0; col < 16; col++) {
+        const cell = el("rect", { x: 58 + col * 19, y: 20 + row * 19, width: 18.6, height: 18.6 }, svg);
+        const title = el("title", {}, cell);
+        cells.push({ cell, title, row, col });
+      }
+    text(svg, "sampled columns of W", 210, 347, { "text-anchor": "middle" });
+    text(svg, "rows", 15, 180, { transform: "rotate(-90 15 180)", "text-anchor": "middle" });
+    const layerSelect = $(root, "#weight-layer"),
+      modeSelect = $(root, "#weight-mode");
+    data.provenance.layer_indices.forEach((v, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = `Layer ${v + 1}`;
+      layerSelect.append(option);
+    });
+    const scales = data.initial_weights.map((initial, layer) => {
+      let absolute = 0,
+        delta = 0;
+      frames.forEach((f) =>
+        f.weights[layer].forEach((v, k) => {
+          absolute = Math.max(absolute, Math.abs(v));
+          delta = Math.max(delta, Math.abs(v - initial[k]));
+        })
+      );
+      return { absolute, delta };
+    });
+    const observation = plot(
+      $(root, "#observation-plot"),
+      [0, frames.at(-1).time, 0, 56],
+      [
+        [0, frames.at(-1).time / 4, frames.at(-1).time / 2, (frames.at(-1).time * 3) / 4, frames.at(-1).time],
+        [0, 20, 40],
+      ],
+      ["time", "z"],
+      145,
+      root.clientWidth < 600 ? 400 : 800
+    );
+    const clean = el("path", { stroke: coral, "stroke-width": 1.1, fill: "none" }, observation.layer);
+    const noisy = el("path", { stroke: blue, "stroke-width": 0.65, "stroke-opacity": 0.55, fill: "none" }, observation.layer);
+    const cursor = el("line", { y1: 20, y2: 107, stroke: mint, "stroke-width": 1.5 }, observation.layer);
+    const ctl = controls(
+      root,
+      frames,
+      (index) => {
+        drawPCA(index);
+        const frame = frames[index],
+          layer = Number(layerSelect.value),
+          mode = modeSelect.value;
+        frame.samples.forEach((s, k) => {
+          dots[k].setAttribute("cx", phase.sx(s[0]));
+          dots[k].setAttribute("cy", phase.sy(s[2]));
+        });
+        const target = data.truth[frame.step];
+        truth.setAttribute("cx", phase.sx(target[0]));
+        truth.setAttribute("cy", phase.sy(target[2]));
+        trace.setAttribute(
+          "d",
+          path(
+            data.truth.slice(Math.max(0, frame.step - 100), frame.step + 1).map((s) => [s[0], s[2]]),
+            phase.sx,
+            phase.sy
+          )
+        );
+        const scale = scales[layer][mode];
+        cells.forEach(({ cell, title, row, col }, k) => {
+          const weight = frame.weights[layer][k],
+            delta = weight - data.initial_weights[layer][k];
+          const value = mode === "delta" ? delta : weight;
+          cell.setAttribute("fill", diverging(value, scale));
+          title.textContent = `W[${data.provenance.weight_indices[row]},${data.provenance.weight_indices[col]}] = ${weight.toFixed(
+            6
+          )}; change = ${delta.toFixed(6)}`;
+        });
+        $(root, ".weight-min").textContent = `−${scale.toPrecision(2)}`;
+        $(root, ".weight-max").textContent = `+${scale.toPrecision(2)}`;
+        $(root, ".weight-state").textContent = `${
+          mode === "delta" ? "Change since initialization" : "Current weights"
+        } · fixed color scale across time`;
+        clean.setAttribute(
+          "d",
+          path(
+            data.truth.slice(0, frame.step + 1).map((s, k) => [k * data.provenance.dt, s[2]]),
+            observation.sx,
+            observation.sy
+          )
+        );
+        noisy.setAttribute(
+          "d",
+          path(
+            data.observations.slice(0, frame.step + 1).map((z, k) => [k * data.provenance.dt, z]),
+            observation.sx,
+            observation.sy
+          )
+        );
+        cursor.setAttribute("x1", observation.sx(frame.time));
+        cursor.setAttribute("x2", observation.sx(frame.time));
+        $(root, ".observation-count").textContent = `${frame.observations_seen} observation${frame.observations_seen === 1 ? "" : "s"} received`;
+      },
+      (frame) => `time = ${frame.time.toFixed(2)} · update ${frame.observations_seen}`,
+      20
+    );
+    [layerSelect, modeSelect, $(root, "#pca-axes")].forEach((select) =>
+      select.addEventListener("change", () => {
+        ctl.pause();
+        ctl.redraw();
+      })
+    );
+    $(root, ".demo-status").hidden = true;
+  }
+  document.querySelectorAll(".paper-demo").forEach((root) => {
+    root.querySelectorAll("button, input, select").forEach((control) => {
+      control.disabled = true;
+    });
+    Promise.resolve()
+      .then(() => (root.dataset.demo === "guidance" ? guidance(root) : bff(root)))
+      .catch((error) => {
+        const status = $(root, ".demo-status");
+        status.hidden = false;
+        status.textContent = `The interactive view could not load. Please reload this page. ${error.message}`;
+        root.querySelectorAll("button, input, select").forEach((control) => {
+          control.disabled = true;
+        });
+      });
+  });
+})();

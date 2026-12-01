@@ -47,6 +47,14 @@ announcements:
     {% include selected_papers.liquid %}
   </section>
 
+  <section class="home-section" aria-labelledby="notes-heading">
+    <div class="home-section-heading">
+      <h2 id="notes-heading">Interactive notes</h2>
+      <a href="{{ '/blog/' | relative_url }}">All notes</a>
+    </div>
+    <p><a href="{{ '/blog/guidance-of-flow-matching/' | relative_url }}">Steering a flow toward what we want</a> · <a href="{{ '/blog/belief-flow-filter/' | relative_url }}">A filter that remembers in its weights</a></p>
+  </section>
+
   <section class="home-section" aria-labelledby="news-heading">
     <div class="home-section-heading">
       <h2 id="news-heading">News</h2>
