@@ -36,16 +36,16 @@ html[data-theme="dark"] .paper-demo {
   --demo-play-bg: #b7dcf5;
   --demo-play-text: #153e5c;
 }
-.research-post {
+.research-demo {
   max-width: 1040px;
   margin: 0 auto;
 }
-.research-post .post-back {
+.research-demo .demo-back {
   font-size: 0.9rem;
   display: inline-block;
   margin-bottom: 22px;
 }
-.research-post h1 {
+.research-demo h1 {
   font-family: Georgia, serif;
   font-weight: 500;
   font-size: clamp(2rem, 4vw, 3rem);
@@ -54,13 +54,13 @@ html[data-theme="dark"] .paper-demo {
   margin-bottom: 20px;
   letter-spacing: -0.03em;
 }
-.research-post .post-intro {
+.research-demo .demo-intro {
   max-width: 790px;
   font-size: 1.125rem;
   line-height: 1.8;
   margin-bottom: 30px;
 }
-.research-post .post-intro p {
+.research-demo .demo-intro p {
   margin-bottom: 12px;
 }
 .paper-demo {
@@ -261,68 +261,63 @@ html[data-theme="dark"] .paper-demo {
 .paper-demo .observation-plot {
   margin-top: 22px;
 }
-.research-post .post-links {
+.research-demo .demo-links {
   display: flex;
   gap: 22px;
   margin: 28px 0 22px;
   font-size: 0.95rem;
   flex-wrap: wrap;
 }
-.research-post details {
+.research-demo details {
   font-size: 0.9rem;
   color: var(--global-text-color-light);
   margin: 26px 0;
   max-width: 860px;
 }
-.research-post summary {
+.research-demo summary {
   color: var(--global-theme-color);
   cursor: pointer;
   margin-bottom: 10px;
 }
-.research-post details p {
+.research-demo details p {
   margin-bottom: 10px;
 }
-.research-post .post-date {
-  color: var(--global-text-color-light);
-  font-size: 0.8125rem;
-  margin-top: 28px;
-}
-.research-blog h1 {
+.research-demos h1 {
   font-family: Georgia, serif;
   font-size: clamp(2.5rem, 5vw, 3.5rem);
   font-weight: 500;
   letter-spacing: -0.03em;
 }
-.research-blog .blog-intro {
+.research-demos .demo-index-intro {
   font-size: 1.125rem;
   color: var(--global-text-color-light);
   margin-bottom: 40px;
 }
-.research-blog .blog-item {
+.research-demos .demo-index-item {
   display: block;
   padding: 28px 0;
   border-top: 1px solid var(--global-divider-color);
   color: var(--global-text-color);
 }
-.research-blog .blog-item:hover {
+.research-demos .demo-index-item:hover {
   text-decoration: none;
 }
-.research-blog h2 {
+.research-demos h2 {
   font-family: Georgia, serif;
   font-size: 1.75rem;
   font-weight: 500;
   margin: 8px 0;
 }
-.research-blog .blog-item:hover h2 {
+.research-demos .demo-index-item:hover h2 {
   color: var(--global-theme-color);
 }
-.research-blog .blog-kind {
+.research-demos .demo-index-kind {
   font-size: 0.8125rem;
   color: var(--global-theme-color);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.research-blog .blog-item p {
+.research-demos .demo-index-item p {
   color: var(--global-text-color-light);
   margin: 0;
   max-width: 650px;
@@ -347,7 +342,7 @@ html[data-theme="dark"] .paper-demo {
   .paper-demo button {
     padding: 7px 11px;
   }
-  .research-post .post-intro {
+  .research-demo .demo-intro {
     font-size: 1rem;
   }
 }

@@ -1,14 +1,15 @@
 ---
-layout: interactive-post
-title: "A filter that remembers in its weights"
-description: "Watch an existing BFF model update its belief as Lorenz-63 observations arrive."
-date: 2026-11-30 11:00:00 -0800
-permalink: /blog/belief-flow-filter/
+layout: interactive-demo
+title: "Belief Flow Filter"
+description: "Follow Lorenz-63 beliefs, weight-space PCA, and real model updates."
+permalink: /demos/belief-flow-filter/
 personal_site: true
+interactive_demo: true
+demo_order: 2
 demo: bff
 ---
 
-<div class="post-intro">
+<div class="demo-intro">
 <p>Imagine trying to follow a chaotic system while seeing only one noisy measurement at a time. BFF keeps a whole range of possible states inside a flow model’s weights, then updates those weights whenever a new measurement arrives.</p>
 <p>Move through time below: the cloud shows what the model thinks is possible, and the moving point traces how all six layers of weights change in PCA space. The heatmap alongside it shows the individual weights. This replays an existing Lorenz-63 checkpoint, with no new pretraining.</p>
 </div>
@@ -69,9 +70,9 @@ demo: bff
   <noscript><p>Enable JavaScript to explore the saved checkpoint replay.</p></noscript>
 </section>
 
-<nav class="post-links" aria-label="Paper resources">
+<nav class="demo-links" aria-label="Paper resources">
   <a href="https://arxiv.org/abs/2609.23383">Read the BFF paper</a>
-  <a href="/blog/guidance-of-flow-matching/">Explore flow guidance</a>
+  <a href="/demos/guidance-of-flow-matching/">Explore flow guidance</a>
 </nav>
 
 <details>

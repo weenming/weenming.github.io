@@ -1,14 +1,15 @@
 ---
-layout: interactive-post
-title: "Steering a flow toward what we want"
-description: "A slider, eight clusters, and the idea behind On the Guidance of Flow Matching."
-date: 2026-11-30 10:00:00 -0800
-permalink: /blog/guidance-of-flow-matching/
+layout: interactive-demo
+title: "Flow Matching Guidance"
+description: "Steer a two-dimensional flow and compare energy guidance methods."
+permalink: /demos/guidance-of-flow-matching/
 personal_site: true
+interactive_demo: true
+demo_order: 1
 demo: guidance
 ---
 
-<div class="post-intro">
+<div class="demo-intro">
 <p>Flow matching turns a simple cloud of points into something more interesting. But what if we want some outcomes more than others? Our paper studies how to steer that flow toward the outcomes we prefer, using an energy signal.</p>
 <p>Lower energy means a more desirable outcome. Drag the slider to compare no guidance, a CEG baseline, and our ideal guidance field, all starting from the same points.</p>
 </div>
@@ -76,10 +77,10 @@ demo: guidance
   <noscript><p>Enable JavaScript to explore the energy and guidance comparison.</p></noscript>
 </section>
 
-<nav class="post-links" aria-label="Paper resources">
+<nav class="demo-links" aria-label="Paper resources">
   <a href="https://proceedings.mlr.press/v267/feng25s.html">Read the paper · ICML 2025</a>
   <a href="https://github.com/AI4Science-WestlakeU/flow_guidance">Code</a>
-  <a href="/blog/belief-flow-filter/">Explore BFF</a>
+  <a href="/demos/belief-flow-filter/">Explore BFF</a>
 </nav>
 
 <details>
