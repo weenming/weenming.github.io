@@ -1,26 +1,26 @@
 /* Shared presentation for the personal homepage and publication index. */
 html:has(.personal-site) {
-  --global-bg-color: #fcfdfd;
-  --global-text-color: #18323b;
-  --global-text-color-light: #5b7078;
-  --global-theme-color: #086b63;
-  --global-hover-color: #064e48;
-  --global-divider-color: #dce5e7;
+  --global-bg-color: #fbfdff;
+  --global-text-color: #1c3549;
+  --global-text-color-light: #5b7183;
+  --global-theme-color: #276fa4;
+  --global-hover-color: #18517d;
+  --global-divider-color: #dce7ef;
   --global-card-bg-color: #ffffff;
-  --personal-soft: #edf5f3;
+  --personal-soft: #eaf4fc;
   --personal-surface: #ffffff;
 }
 
 html[data-theme="dark"]:has(.personal-site) {
-  --global-bg-color: #111d23;
-  --global-text-color: #e5eef0;
-  --global-text-color-light: #a5b8bf;
-  --global-theme-color: #8dd7c9;
-  --global-hover-color: #b4e8dd;
-  --global-divider-color: #30434b;
-  --global-card-bg-color: #17272e;
-  --personal-soft: #1b3337;
-  --personal-surface: #17272e;
+  --global-bg-color: #101c28;
+  --global-text-color: #e5eef7;
+  --global-text-color-light: #a9bed0;
+  --global-theme-color: #9bcdf0;
+  --global-hover-color: #c2e2f9;
+  --global-divider-color: #30475b;
+  --global-card-bg-color: #172937;
+  --personal-soft: #1c354a;
+  --personal-surface: #172937;
 }
 
 body:has(.personal-site) {
