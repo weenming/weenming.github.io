@@ -63,6 +63,13 @@ announcements:
     {% include news.liquid limit=true %}
   </section>
 
+  <section class="home-section" aria-labelledby="service-heading">
+    <div class="home-section-heading">
+      <h2 id="service-heading">Academic service</h2>
+    </div>
+    <p><strong>Co-organizer</strong>, <a href="https://realpdecompetition.github.io/">NeurIPS 2026 RealPDE Competition</a><br>Contributed to the evaluation pipeline and baseline methods for scientific machine learning on real-world physical systems.</p>
+  </section>
+
   <section class="home-section home-background" aria-labelledby="background-heading">
     <h2 id="background-heading">Background</h2>
     <p>In the spring of 2023, I was an exchange student at NC State University, advised by <a href="https://sites.google.com/ncsu.edu/xiaorui/">Prof. Xiaorui Liu</a>. Previously, I was an undergraduate in the physics department at Fudan University, mentored by <a href="https://scholar.google.es/citations?user=Tm6iemoAAAAJ&amp;hl=es">Prof. Lei Shi</a>.</p>
