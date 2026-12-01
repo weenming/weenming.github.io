@@ -9,14 +9,43 @@ ninja.data = [{
     handler: () => {
       window.location.href = "/";
     },
-  },{id: "nav-publications",
+  },{id: "nav-blog",
+          title: "Blog",
+          description: "Plain-language research notes with interactive illustrations.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
           title: "Publications",
           description: "Publications and preprints by Ruiqi Feng.",
           section: "Navigation",
           handler: () => {
             window.location.href = "/publications/";
           },
-        },{id: "news-i-joined-the-ai-for-scientific-simulation-and-discovery-lab-at-westlake-university-as-a-phd-student-advised-by-prof-tailin-wu",
+        },{id: "post-a-filter-that-remembers-in-its-weights",
+        
+          title: "A filter that remembers in its weights",
+        
+        description: "Watch an existing BFF model update its belief as Lorenz-63 observations arrive.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/belief-flow-filter/";
+          
+        },
+      },{id: "post-steering-a-flow-toward-what-we-want",
+        
+          title: "Steering a flow toward what we want",
+        
+        description: "A slider, eight clusters, and the idea behind On the Guidance of Flow Matching.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/guidance-of-flow-matching/";
+          
+        },
+      },{id: "news-i-joined-the-ai-for-scientific-simulation-and-discovery-lab-at-westlake-university-as-a-phd-student-advised-by-prof-tailin-wu",
           title: 'I joined the AI for Scientific Simulation and Discovery Lab at Westlake University...',
           description: "",
           section: "News",},{id: "news-our-paper-quot-on-the-guidance-of-flow-matching-quot-is-selected-as-a-spotlight-poster-at-icml-39-25",
