@@ -19,7 +19,7 @@ nav_order: 2
     </nav>
   </header>
 
-  <p class="personal-page-description">* Equal contribution · † Corresponding author</p>
+  <p class="home-authorship-note">* Equal contribution · † Corresponding author</p>
 
 {% include bib_search.liquid %}
 
