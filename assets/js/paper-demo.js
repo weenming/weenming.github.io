@@ -2,9 +2,9 @@
 (() => {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const mint = "#8edecb",
-    blue = "#78c9e4",
-    coral = "#ffae88";
+  const mint = "var(--demo-primary)",
+    blue = "var(--demo-blue)",
+    coral = "var(--demo-coral)";
   const $ = (root, selector) => root.querySelector(selector);
   function el(tag, attrs = {}, parent) {
     const node = document.createElementNS(NS, tag);
@@ -181,9 +181,8 @@
 
   function diverging(value, maximum) {
     const u = Math.min(1, Math.abs(value) / (maximum || 1));
-    const a = [23, 42, 55],
-      b = value < 0 ? [114, 202, 221] : [250, 171, 128];
-    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(",")})`;
+    const side = value < 0 ? "var(--demo-weight-negative)" : "var(--demo-weight-positive)";
+    return `color-mix(in srgb, var(--demo-weight-neutral) ${100 - u * 100}%, ${side})`;
   }
   function pcaView(root, data) {
     const svg = $(root, "#pca-plot"),
@@ -193,9 +192,7 @@
     const name = (k) => `PC${k + 1} (${(ratio[k] * 100).toFixed(1)}%)`;
     const color = (k) => {
       const u = k / (data.frames.length - 1);
-      const a = [120, 201, 228],
-        b = [255, 174, 136];
-      return `rgb(${a.map((v, i) => Math.round(v + u * (b[i] - v))).join(",")})`;
+      return `color-mix(in srgb, var(--demo-blue) ${100 - u * 100}%, var(--demo-coral))`;
     };
     function draw(index) {
       if (plane !== axes.value) {
@@ -226,7 +223,7 @@
           );
         }
         halo = el("circle", { r: 10, fill: mint, opacity: 0.15 }, projection.layer);
-        marker = el("circle", { r: 4.5, fill: mint, stroke: "#0c1c25", "stroke-width": 1.5 }, projection.layer);
+        marker = el("circle", { r: 4.5, fill: mint, stroke: "var(--demo-plot)", "stroke-width": 1.5 }, projection.layer);
         $(root, ".pca-description").textContent = `${name(a)} + ${name(b)} · all 393,216 weights. Each axis has its own fixed scale.`;
       }
       const [a, b] = plane.split(",").map(Number),
@@ -246,8 +243,10 @@
     if (!response.ok) throw new Error(`Could not load the replay (${response.status}).`);
     const data = await response.json(),
       frames = data.frames;
+    const pcaResponse = await fetch(root.dataset.pcaSource);
+    if (!pcaResponse.ok) throw new Error(`Could not load PCA (${pcaResponse.status}).`);
+    data.pca = await pcaResponse.json();
     const drawPCA = pcaView(root, data);
-    const basis = $(root, "#weight-basis");
     const phase = plot(
       $(root, "#belief-plot"),
       [-28, 28, 0, 56],
@@ -265,7 +264,7 @@
           phase.sx,
           phase.sy
         ),
-        stroke: "#7296a6",
+        stroke: "var(--demo-context)",
         "stroke-opacity": 0.13,
         "stroke-width": 0.8,
         fill: "none",
@@ -274,7 +273,7 @@
     );
     const trace = el("path", { stroke: coral, "stroke-opacity": 0.7, "stroke-width": 1.2, fill: "none" }, phase.layer);
     const dots = Array.from({ length: data.provenance.samples_per_frame }, () => el("circle", { r: 2.7, fill: mint, opacity: 0.8 }, phase.layer));
-    const truth = el("circle", { r: 4.4, fill: coral, stroke: "#10242e", "stroke-width": 1.5 }, phase.layer);
+    const truth = el("circle", { r: 4.4, fill: coral, stroke: "var(--demo-bg)", "stroke-width": 1.5 }, phase.layer);
     const svg = $(root, "#weight-plot");
     svg.setAttribute("viewBox", "0 0 400 360");
     const cells = [];
@@ -385,12 +384,6 @@
         ctl.redraw();
       })
     );
-    basis.addEventListener("change", () => {
-      ctl.pause();
-      $(root, ".pca-view").hidden = basis.value !== "pca";
-      $(root, ".matrix-view").hidden = basis.value !== "matrix";
-      ctl.redraw();
-    });
     $(root, ".demo-status").hidden = true;
   }
   document.querySelectorAll(".paper-demo").forEach((root) => {
