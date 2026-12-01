@@ -17,31 +17,25 @@ announcements:
       <h1 class="home-name" id="home-name">Ruiqi Feng</h1>
       <p class="home-tagline">Machine learning for the physical world.</p>
       <div class="home-bio">
-        <p>I am a PhD student at <a href="https://en-soe.westlake.edu.cn/">Westlake University</a>, advised by <a href="https://tailin.org/">Prof. Tailin Wu</a> in the <a href="https://ai4s.lab.westlake.edu.cn/">AI for Scientific Simulation and Discovery Lab</a>.</p>
-        <p>My research interests lie at the intersection of artificial intelligence and physics, as well as other natural sciences.</p>
+        <p>I am a PhD student at <a href="https://en-soe.westlake.edu.cn/">Westlake University</a>, advised by <a href="https://tailin.org/">Prof. Tailin Wu</a> in the <a href="https://ai4s.lab.westlake.edu.cn/">AI for Scientific Simulation and Discovery Lab</a>. I am also an intern at <a href="https://www.uniforceai.com/">UniforceAI (原力引擎)</a>.</p>
+        <p>My research interests lie at the intersection of artificial intelligence and physics, with a particular focus on AI for magnetically confined fusion.</p>
       </div>
       <ul class="home-topics" aria-label="Research interests">
         <li>Generative modeling</li>
         <li>Scientific machine learning</li>
-        <li>Physical systems</li>
+        <li>Magnetic confinement fusion</li>
       </ul>
-      <nav class="home-links" aria-label="Profile links">
-        <a class="home-link-primary" href="{{ '/publications/' | relative_url }}">Publications</a>
-        <a href="https://scholar.google.com/citations?user=7yE7WQQAAAAJ&amp;hl=en">Google Scholar</a>
-        <a href="https://github.com/weenming">GitHub</a>
-        <a href="mailto:fengruiqi@westlake.edu.cn">Email</a>
+      <nav class="home-social-links" aria-label="Profile links">
+        <a href="https://scholar.google.com/citations?user=7yE7WQQAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" aria-hidden="true"></i></a>
+        <a href="https://github.com/weenming" aria-label="GitHub" title="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+        <a href="mailto:fengruiqi@westlake.edu.cn" aria-label="Email" title="Email"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
       </nav>
     </div>
-    <aside class="home-sidebar" aria-label="Affiliations">
+    <aside class="home-sidebar" aria-label="Profile photograph">
       <div class="home-portrait-block">
         {% include figure.liquid path="assets/img/prof_pic.jpg" loading="eager" sizes="(max-width: 480px) 120px, (max-width: 760px) 180px, 284px" class="home-portrait" alt="Ruiqi Feng sitting on a beach" cache_bust=true %}
-        <p class="home-location">Westlake University<br>Hangzhou, China</p>
       </div>
-      <div class="home-industry">
-        <p class="home-role-label">Industry</p>
-        <a href="https://www.uniforceai.com/">Intern at UniforceAI</a>
-        <p>原力引擎 · AI for engineering</p>
-      </div>
+      <p class="home-location">Westlake University<br>Hangzhou, China</p>
     </aside>
   </section>
 
@@ -50,6 +44,7 @@ announcements:
       <h2 id="selected-heading">Selected publications</h2>
       <a href="{{ '/publications/' | relative_url }}">All publications</a>
     </div>
+    <p class="home-authorship-note">* Equal contribution · † Corresponding author</p>
     {% include selected_papers.liquid %}
   </section>
 
