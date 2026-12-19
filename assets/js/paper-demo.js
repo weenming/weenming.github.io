@@ -43,7 +43,7 @@
   }
   const path = (points, sx, sy) => points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(2)},${sy(p[1]).toFixed(2)}`).join(" ");
 
-  function controls(root, frames, render, timeLabel, milliseconds = 100) {
+  function controls(root, frames, render, timeLabel, milliseconds = 100, initialFrame = 0) {
     root.querySelectorAll("button, input, select").forEach((control) => {
       control.disabled = false;
     });
@@ -57,7 +57,7 @@
     function pause() {
       window.clearInterval(timer);
       timer = null;
-      play.textContent = "Play";
+      play.textContent = current === frames.length - 1 ? play.dataset.replay || "Play" : "Play";
       play.setAttribute("aria-pressed", "false");
     }
     function show(index) {
@@ -70,6 +70,7 @@
       next.disabled = current === frames.length - 1;
       render(current);
       if (current === frames.length - 1) pause();
+      else if (!timer) play.textContent = "Play";
     }
     slider.addEventListener("input", () => {
       pause();
@@ -97,7 +98,7 @@
       if (document.hidden) pause();
     });
     window.addEventListener("pagehide", pause);
-    show(0);
+    show(initialFrame);
     return { redraw: () => show(current), pause };
   }
 
@@ -379,28 +380,12 @@
   }
   // Lorenz-63. Draw one common noise path per sample to isolate changes across
   // training checkpoints. A shorter diagnostic lag uses a prefix of that path.
-  function lorenzNoise(count) {
-    let seed = 37;
-    const uniform = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return (seed + 0.5) / 4294967296;
-    };
-    const noise = new Float64Array(100 * count * 3);
-    for (let i = 0; i < noise.length; i += 2) {
-      const radius = Math.sqrt(-0.004 * Math.log(uniform()));
-      const angle = 2 * Math.PI * uniform();
-      noise[i] = radius * Math.cos(angle);
-      noise[i + 1] = radius * Math.sin(angle);
-    }
-    return noise;
-  }
-
-  function pushLorenz(source, steps, noise) {
+  // The archived run used deterministic RK4, with no diffusion.
+  function pushLorenz(source, steps) {
     const u = source.slice();
     const h = 0.01,
       sigma = 10.75,
       beta = 8 / 3;
-    let n = 0;
     for (let step = 0; step < steps; step++) {
       for (let i = 0; i < u.length; i += 3) {
         const x = u[i],
@@ -424,9 +409,9 @@
         const x4 = x + h * g,
           y4 = y + h * j,
           z4 = z + h * k;
-        u[i] = x + (h * (a + 2 * d + 2 * g + sigma * (y4 - x4))) / 6 + noise[n++];
-        u[i + 1] = y + (h * (b + 2 * e + 2 * j + x4 * (35 - z4) - y4)) / 6 + noise[n++];
-        u[i + 2] = z + (h * (c + 2 * f + 2 * k + x4 * y4 - beta * z4)) / 6 + noise[n++];
+        u[i] = x + (h * (a + 2 * d + 2 * g + sigma * (y4 - x4))) / 6;
+        u[i + 1] = y + (h * (b + 2 * e + 2 * j + x4 * (35 - z4) - y4)) / 6;
+        u[i + 2] = z + (h * (c + 2 * f + 2 * k + x4 * y4 - beta * z4)) / 6;
       }
     }
     return u;
@@ -456,7 +441,11 @@
   async function invariantMeasure(root) {
     const response = await fetch(root.dataset.source);
     if (!response.ok) throw Error("Missing Lorenz-63 sample data.");
-    const { frames, reference, count } = await response.json();
+    const { version, frames, reference, count, dt } = await response.json();
+    if (version !== 2 || dt !== 0.01 || frames.length !== 21 || frames.some((f, i) => f.step !== i * 1000)) {
+      throw Error("Unexpected Lorenz-63 checkpoint series.");
+    }
+    const lastStep = frames[frames.length - 1].step;
     function unpack(encoded) {
       const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
       if (bytes.length !== count * 6) throw Error("Unexpected sample count.");
@@ -464,14 +453,13 @@
       return Float64Array.from({ length: count * 3 }, (_, i) => view.getInt16(2 * i, true) / 100);
     }
     const dns = unpack(reference),
-      dnsSlices = projectLorenz(dns),
-      noise = lorenzNoise(count);
+      dnsSlices = projectLorenz(dns);
     const lag = $(root, "#img-lag"),
       plane = $(root, "#img-plane"),
       chart = $(root, "#img-chart");
     const title = $(root, ".demo-status");
     const formatStep = (s) => s.toLocaleString("en-US");
-    let index = 0,
+    let index = frames.length - 1,
       job,
       graph;
     const color = (key) =>
@@ -486,7 +474,7 @@
       }
       const steps = Number(lag.value);
       if (f.lag !== steps) {
-        f.advanced = pushLorenz(f.points, steps, noise);
+        f.advanced = pushLorenz(f.points, steps);
         f.gap = steps === 0 ? 0 : slicedDistance(f.slices, projectLorenz(f.advanced));
         f.lag = steps;
       }
@@ -535,8 +523,8 @@
       ctx.clip();
       if (!baseline) {
         ctx.fillStyle = color(paint);
-        ctx.globalAlpha = 0.42;
-        const r = Math.max(1.45, side / 90);
+        ctx.globalAlpha = 0.37;
+        const r = Math.max(1.15, side / 112);
         for (let i = 0; i < data.length; i += 3) ctx.fillRect(px(data[i + a]) - r / 2, py(data[i + b]) - r / 2, r, r);
       } else {
         const bins = 36,
@@ -576,9 +564,9 @@
       const width = Math.max(290, chart.clientWidth);
       graph = plot(
         chart,
-        [0, 2000, 0, 8],
-        [width < 480 ? [0, 1000, 2000] : [0, 500, 1000, 1500, 2000], [0, 2, 4, 6, 8]],
-        ["Training step", "SW₂"],
+        [0, lastStep / 1000, 0, 7],
+        [width < 480 ? [0, 5, 10, 15, 20] : [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20], [0, 1, 2, 3, 4, 5, 6, 7]],
+        ["Training step (×1,000)", "SW₂"],
         190,
         width
       );
@@ -597,14 +585,14 @@
             move = "M";
             continue;
           }
-          d += move + sx(f.step) + "," + sy(f[name]);
+          d += move + sx(f.step / 1000) + "," + sy(f[name]);
           move = "L";
         }
         el("path", { d, stroke, fill: "none", "stroke-width": 2.2, "stroke-dasharray": name === "gap" ? "6 4" : "none" }, layer);
       }
       const f = frames[index],
-        cx = sx(f.step);
-      el("line", { x1: cx, x2: cx, y1: sy(0), y2: sy(8), stroke: "var(--demo-muted)", "stroke-opacity": 0.6 }, layer);
+        cx = sx(f.step / 1000);
+      el("line", { x1: cx, x2: cx, y1: sy(0), y2: sy(7), stroke: "var(--demo-muted)", "stroke-opacity": 0.6 }, layer);
       for (const [v, fill] of [
         [f.fit, mint],
         [f.gap, coral],
@@ -621,7 +609,7 @@
       drawField("reference", dns, "primary");
       $(root, "#img-fit").textContent = f.fit.toFixed(2);
       $(root, "#img-gap").textContent = f.gap.toFixed(2);
-      $(root, "#img-time").textContent = (f.lag / 100).toFixed(2);
+      $(root, "#img-time").textContent = (f.lag * dt).toFixed(2);
       drawChart();
     }
 
@@ -640,7 +628,7 @@
       job = requestAnimationFrame(tick);
     }
     initChart();
-    const ctl = controls(root, frames, render, (f) => "Step " + formatStep(f.step) + " of 2,000", 350);
+    const ctl = controls(root, frames, render, (f) => "Step " + formatStep(f.step) + " of " + formatStep(lastStep), 550, index);
     title.hidden = true;
     buildSeries();
     lag.addEventListener("change", () => {
