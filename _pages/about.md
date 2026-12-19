@@ -52,7 +52,7 @@ announcements:
       <h2 id="demos-heading">Interactive demos</h2>
       <a href="{{ '/demos/' | relative_url }}">All demos</a>
     </div>
-    <p><a href="{{ '/demos/guidance-of-flow-matching/' | relative_url }}">Flow Matching Guidance</a> · <a href="{{ '/demos/belief-flow-filter/' | relative_url }}">Belief Flow Filter</a></p>
+    <p><a href="{{ '/demos/guidance-of-flow-matching/' | relative_url }}">Flow Matching Guidance</a> · <a href="{{ '/demos/belief-flow-filter/' | relative_url }}">Belief Flow Filter</a> · <a href="{{ '/demos/invariant-measure-generator/' | relative_url }}">Invariant Measure Generator</a></p>
   </section>
 
   <section class="home-section" aria-labelledby="news-heading">
