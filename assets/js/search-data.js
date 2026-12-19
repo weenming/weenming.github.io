@@ -31,7 +31,10 @@ ninja.data = [{
           description: "",
           section: "News",handler: () => {
               window.location.href = "/news/spotlight/";
-            },},{id: "projects-project-1",
+            },},{id: "news-five-of-our-papers-were-accepted-at-iclr-2027-covering-bayesian-filtering-invariant-measures-multiphysics-simulation-online-control-and-field-reconstruction",
+          title: 'Five of our papers were accepted at ICLR 2027, covering Bayesian filtering, invariant...',
+          description: "",
+          section: "News",},{id: "projects-project-1",
           title: 'project 1',
           description: "with background image",
           section: "Projects",handler: () => {
