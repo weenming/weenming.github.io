@@ -214,7 +214,10 @@
       {% if entry.html %}
         {% assign publication_html_label = 'Website' %}
         {% assign publication_html_description = 'Publication website' %}
-        {% if entry.html contains 'arxiv.org/' %}
+        {% if entry.html contains 'openreview.net/forum' %}
+          {% assign publication_html_label = 'OpenReview' %}
+          {% assign publication_html_description = 'Paper and reviews on OpenReview' %}
+        {% elsif entry.html contains 'arxiv.org/' %}
           {% assign publication_html_label = 'arXiv' %}
           {% assign publication_html_description = 'arXiv preprint' %}
         {% elsif entry.html contains '10.21203/' or entry.html contains 'researchsquare.com/' %}

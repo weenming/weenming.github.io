@@ -71,7 +71,9 @@ demo: bff
 </section>
 
 <nav class="demo-links" aria-label="Paper resources">
-  <a href="https://arxiv.org/abs/2609.23383">Read the BFF paper</a>
+  <a href="https://openreview.net/pdf?id=z5Wm4zp04O">PDF</a>
+  <a href="https://openreview.net/forum?id=z5Wm4zp04O">OpenReview</a>
+  <a href="https://arxiv.org/abs/2609.23383">arXiv</a>
   <a href="/demos/guidance-of-flow-matching/">Explore flow guidance</a>
 </nav>
 

@@ -2,6 +2,40 @@
 
 Original paper figures are linked below. Image processing only removes blank margins, extracts complete PDF figures, or resizes with the aspect ratio preserved.
 
+The four ICLR 2027 figures below are complete figures from the authors’ [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) submissions on OpenReview. The linked papers credit all authors. Each figure was rendered at 144 dpi with Poppler, excluding the surrounding page text. Each SVG contains the unmodified PNG rendering and a description for accessibility.
+
+## img.svg
+
+- Paper: [Ruiqi Feng, Xin Yu, and Tailin Wu](https://openreview.net/forum?id=w4h1cDcMpT)
+- Source: https://openreview.net/pdf?id=w4h1cDcMpT
+- Figure: Figure 3, page 7
+- PDF SHA-256: `0fe37c1d1103b8452876e2b058d065fa559aa4d1717b373d8c4a709d79ac7c15`
+- SHA-256: `3b6e2b42a65a8c68a62affcea437d7f0170f83827a819b34d9eb88a8d1238d2b`
+
+## equipt.svg
+
+- Paper: [Tianrun Gao et al.](https://openreview.net/forum?id=hppVhs94xI)
+- Source: https://openreview.net/pdf?id=hppVhs94xI
+- Figure: Figure 1, page 2
+- PDF SHA-256: `efd651e8e251c49b6d232d3c24aa75a85fa06a7226aa41c7bf48f8308524790c`
+- SHA-256: `27469a954eee6deaf49a09d30e5241be707d23c2dd6b45652675f464ef68e751`
+
+## omfm.svg
+
+- Paper: [Xingyu Ren et al.](https://openreview.net/forum?id=ivjv3EHaaU)
+- Source: https://openreview.net/pdf?id=ivjv3EHaaU
+- Figure: Figure 2, page 4
+- PDF SHA-256: `d8ad01ec72eac94e1098b57516fad3cb54371132dd4915d526622a2711aa5b6c`
+- SHA-256: `f2899a15ed09a364c50cd24a3734919005f5a7e710bf6b8ea6073504408d7e8c`
+
+## tt.svg
+
+- Paper: [Chongyi Wang et al.](https://openreview.net/forum?id=HrNjl8x89s)
+- Source: https://openreview.net/pdf?id=HrNjl8x89s
+- Figure: Figure 1, page 2
+- PDF SHA-256: `71a57a5fa062b716f55e058883c44c3944dab358ba343f2e58750a5391781e20`
+- SHA-256: `ebde36a9f7414d4beff10415d0932d9d3c212fbdb08d42b7f53e1ded4aa8d1dd`
+
 ## bff.png
 
 - Paper: https://arxiv.org/abs/2609.23383v1
