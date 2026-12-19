@@ -1,4 +1,4 @@
-/* SVG views and accessible, paused-by-default time controls for two paper notes. */
+/* SVG views and accessible, paused-by-default time controls for paper demos. */
 (() => {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
@@ -377,6 +377,288 @@
     }
     return data;
   }
+  // Lorenz-63. Draw one common noise path per sample to isolate changes across
+  // training checkpoints. A shorter diagnostic lag uses a prefix of that path.
+  function lorenzNoise(count) {
+    let seed = 37;
+    const uniform = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return (seed + 0.5) / 4294967296;
+    };
+    const noise = new Float64Array(100 * count * 3);
+    for (let i = 0; i < noise.length; i += 2) {
+      const radius = Math.sqrt(-0.004 * Math.log(uniform()));
+      const angle = 2 * Math.PI * uniform();
+      noise[i] = radius * Math.cos(angle);
+      noise[i + 1] = radius * Math.sin(angle);
+    }
+    return noise;
+  }
+
+  function pushLorenz(source, steps, noise) {
+    const u = source.slice();
+    const h = 0.01,
+      sigma = 10.75,
+      beta = 8 / 3;
+    let n = 0;
+    for (let step = 0; step < steps; step++) {
+      for (let i = 0; i < u.length; i += 3) {
+        const x = u[i],
+          y = u[i + 1],
+          z = u[i + 2];
+        const a = sigma * (y - x),
+          b = x * (35 - z) - y,
+          c = x * y - beta * z;
+        const x2 = x + (h * a) / 2,
+          y2 = y + (h * b) / 2,
+          z2 = z + (h * c) / 2;
+        const d = sigma * (y2 - x2),
+          e = x2 * (35 - z2) - y2,
+          f = x2 * y2 - beta * z2;
+        const x3 = x + (h * d) / 2,
+          y3 = y + (h * e) / 2,
+          z3 = z + (h * f) / 2;
+        const g = sigma * (y3 - x3),
+          j = x3 * (35 - z3) - y3,
+          k = x3 * y3 - beta * z3;
+        const x4 = x + h * g,
+          y4 = y + h * j,
+          z4 = z + h * k;
+        u[i] = x + (h * (a + 2 * d + 2 * g + sigma * (y4 - x4))) / 6 + noise[n++];
+        u[i + 1] = y + (h * (b + 2 * e + 2 * j + x4 * (35 - z4) - y4)) / 6 + noise[n++];
+        u[i + 2] = z + (h * (c + 2 * f + 2 * k + x4 * y4 - beta * z4)) / 6 + noise[n++];
+      }
+    }
+    return u;
+  }
+
+  // Equal-size empirical measures have an exact one-dimensional coupling
+  // after sorting. Antipodal projections have the same distance.
+  function projectLorenz(points) {
+    return Array.from({ length: 32 }, (_, index) => {
+      const z = (index + 0.5) / 32,
+        radius = Math.sqrt(1 - z * z),
+        angle = index * Math.PI * (3 - Math.sqrt(5));
+      const x = radius * Math.cos(angle),
+        y = radius * Math.sin(angle);
+      const slice = new Float64Array(points.length / 3);
+      for (let i = 0; i < slice.length; i++) slice[i] = x * points[3 * i] + y * points[3 * i + 1] + z * points[3 * i + 2];
+      return slice.sort();
+    });
+  }
+
+  function slicedDistance(a, b) {
+    let total = 0;
+    for (let k = 0; k < a.length; k++) for (let i = 0; i < a[k].length; i++) total += (a[k][i] - b[k][i]) ** 2;
+    return Math.sqrt(total / (a.length * a[0].length));
+  }
+
+  async function invariantMeasure(root) {
+    const response = await fetch(root.dataset.source);
+    if (!response.ok) throw Error("Missing Lorenz-63 sample data.");
+    const { frames, reference, count } = await response.json();
+    function unpack(encoded) {
+      const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
+      if (bytes.length !== count * 6) throw Error("Unexpected sample count.");
+      const view = new DataView(bytes.buffer);
+      return Float64Array.from({ length: count * 3 }, (_, i) => view.getInt16(2 * i, true) / 100);
+    }
+    const dns = unpack(reference),
+      dnsSlices = projectLorenz(dns),
+      noise = lorenzNoise(count);
+    const lag = $(root, "#img-lag"),
+      plane = $(root, "#img-plane"),
+      chart = $(root, "#img-chart");
+    const title = $(root, ".demo-status");
+    const formatStep = (s) => s.toLocaleString("en-US");
+    let index = 0,
+      job,
+      graph;
+    const color = (key) =>
+      getComputedStyle(root)
+        .getPropertyValue("--demo-" + key)
+        .trim();
+    for (const f of frames) f.points = unpack(f.xyz);
+    function compute(f) {
+      if (!f.slices) {
+        f.slices = projectLorenz(f.points);
+        f.fit = slicedDistance(f.slices, dnsSlices);
+      }
+      const steps = Number(lag.value);
+      if (f.lag !== steps) {
+        f.advanced = pushLorenz(f.points, steps, noise);
+        f.gap = steps === 0 ? 0 : slicedDistance(f.slices, projectLorenz(f.advanced));
+        f.lag = steps;
+      }
+    }
+
+    function drawField(id, data, paint, baseline) {
+      const canvas = $(root, "#img-" + id);
+      const size = Math.max(165, canvas.clientWidth),
+        scale = Math.min(3, window.devicePixelRatio || 1);
+      canvas.width = canvas.height = Math.round(size * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      const [a, b] = Array.from(plane.value, Number);
+      const left = 28,
+        side = size - 39,
+        top = 11;
+      const xMin = -36,
+        yMin = b === 2 ? -6 : -36;
+      const px = (x) => left + ((x - xMin) * side) / 72,
+        py = (y) => top + side - ((y - yMin) * side) / 72;
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "center";
+      ctx.strokeStyle = color("grid");
+      ctx.fillStyle = color("muted");
+      ctx.lineWidth = 0.7;
+      for (const x of [-30, 0, 30]) {
+        ctx.beginPath();
+        ctx.moveTo(px(x), top);
+        ctx.lineTo(px(x), top + side);
+        ctx.stroke();
+        ctx.fillText(x, px(x), top + side + 13);
+      }
+      for (const y of b === 2 ? [0, 30, 60] : [-30, 0, 30]) {
+        ctx.beginPath();
+        ctx.moveTo(left, py(y));
+        ctx.lineTo(left + side, py(y));
+        ctx.stroke();
+        ctx.fillText(y, 12, py(y) + 3);
+      }
+      ctx.fillText("xyz"[a], left + side / 2, size - 2);
+      ctx.fillText("xyz"[b], 12, top);
+      ctx.strokeStyle = color("border");
+      ctx.strokeRect(left, top, side, side);
+      ctx.beginPath();
+      ctx.rect(left, top, side, side);
+      ctx.clip();
+      if (!baseline) {
+        ctx.fillStyle = color(paint);
+        ctx.globalAlpha = 0.42;
+        const r = Math.max(1.45, side / 90);
+        for (let i = 0; i < data.length; i += 3) ctx.fillRect(px(data[i + a]) - r / 2, py(data[i + b]) - r / 2, r, r);
+      } else {
+        const bins = 36,
+          grid = new Float64Array(bins * bins);
+        function deposit(points, sign) {
+          for (let i = 0; i < points.length; i += 3) {
+            const col = Math.floor((points[i + a] - xMin) / 2),
+              row = Math.floor((points[i + b] - yMin) / 2);
+            for (let dx = -1; dx <= 1; dx++)
+              for (let dy = -1; dy <= 1; dy++) {
+                const x = col + dx,
+                  y = row + dy;
+                if (x >= 0 && x < bins && y >= 0 && y < bins) grid[x + y * bins] += sign * (2 - Math.abs(dx)) * (2 - Math.abs(dy));
+              }
+          }
+        }
+        deposit(data, 1);
+        deposit(baseline, -1);
+        const pos = color("coral"),
+          neg = color("primary");
+        grid.forEach((v, k) => {
+          if (!v) return;
+          ctx.fillStyle = v > 0 ? pos : neg;
+          ctx.globalAlpha = Math.min(1, Math.abs(v) / (16 * count * 0.003));
+          ctx.fillRect(
+            left + ((k % bins) * side) / bins,
+            top + ((bins - 1 - Math.floor(k / bins)) * side) / bins,
+            side / bins + 0.2,
+            side / bins + 0.2
+          );
+        });
+      }
+    }
+
+    function initChart() {
+      chart.replaceChildren();
+      const width = Math.max(290, chart.clientWidth);
+      graph = plot(
+        chart,
+        [0, 2000, 0, 8],
+        [width < 480 ? [0, 1000, 2000] : [0, 500, 1000, 1500, 2000], [0, 2, 4, 6, 8]],
+        ["Training step", "SW₂"],
+        190,
+        width
+      );
+    }
+    function drawChart() {
+      const { sx, sy, layer } = graph;
+      layer.replaceChildren();
+      for (const [name, stroke] of [
+        ["fit", mint],
+        ["gap", coral],
+      ]) {
+        let d = "",
+          move = "M";
+        for (const f of frames) {
+          if (f[name] == null || (name === "gap" && f.lag !== Number(lag.value))) {
+            move = "M";
+            continue;
+          }
+          d += move + sx(f.step) + "," + sy(f[name]);
+          move = "L";
+        }
+        el("path", { d, stroke, fill: "none", "stroke-width": 2.2, "stroke-dasharray": name === "gap" ? "6 4" : "none" }, layer);
+      }
+      const f = frames[index],
+        cx = sx(f.step);
+      el("line", { x1: cx, x2: cx, y1: sy(0), y2: sy(8), stroke: "var(--demo-muted)", "stroke-opacity": 0.6 }, layer);
+      for (const [v, fill] of [
+        [f.fit, mint],
+        [f.gap, coral],
+      ])
+        el("circle", { cx, cy: sy(v), r: 4.5, fill, stroke: "var(--demo-plot)" }, layer);
+    }
+    function render(i) {
+      index = i;
+      const f = frames[i];
+      compute(f);
+      drawField("model", f.points, "primary");
+      drawField("push", f.advanced, "coral");
+      drawField("change", f.advanced, null, f.points);
+      drawField("reference", dns, "primary");
+      $(root, "#img-fit").textContent = f.fit.toFixed(2);
+      $(root, "#img-gap").textContent = f.gap.toFixed(2);
+      $(root, "#img-time").textContent = (f.lag / 100).toFixed(2);
+      drawChart();
+    }
+
+    // Give the current frame priority. Fill in the remainder between paints.
+    function buildSeries() {
+      cancelAnimationFrame(job);
+      let cursor = 0;
+      function tick() {
+        const start = performance.now();
+        do {
+          compute(frames[cursor++]);
+        } while (cursor < frames.length && performance.now() - start < 9);
+        drawChart();
+        if (cursor < frames.length) job = requestAnimationFrame(tick);
+      }
+      job = requestAnimationFrame(tick);
+    }
+    initChart();
+    const ctl = controls(root, frames, render, (f) => "Step " + formatStep(f.step) + " of 2,000", 350);
+    title.hidden = true;
+    buildSeries();
+    lag.addEventListener("change", () => {
+      ctl.pause();
+      ctl.redraw();
+      buildSeries();
+    });
+    plane.addEventListener("change", () => {
+      ctl.pause();
+      ctl.redraw();
+    });
+    new ResizeObserver(() => {
+      initChart();
+      ctl.redraw();
+    }).observe(root);
+    new MutationObserver(() => ctl.redraw()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
   async function bff(root) {
     const response = await fetch(root.dataset.source);
     if (!response.ok) throw new Error(`Could not load the replay (${response.status}).`);
@@ -531,7 +813,7 @@
       control.disabled = true;
     });
     Promise.resolve()
-      .then(() => (root.dataset.demo === "guidance" ? guidance(root) : bff(root)))
+      .then(() => ({ guidance, bff, img: invariantMeasure })[root.dataset.demo](root))
       .catch((error) => {
         const status = $(root, ".demo-status");
         status.hidden = false;
