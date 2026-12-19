@@ -83,7 +83,7 @@ demo: img
 <nav class="demo-links" aria-label="Paper resources">
   <a href="https://openreview.net/pdf?id=w4h1cDcMpT">PDF</a>
   <a href="https://openreview.net/forum?id=w4h1cDcMpT">OpenReview</a>
-  <a href="{{ '/_scripts/img_lorenz.py' | relative_url }}">Training script</a>
+  <a href="https://github.com/weenming/weenming.github.io/blob/c13c6b448d20cffce46378e13de82df6b0b42df1/_scripts/img_lorenz.py">Training script</a>
   <a href="{{ '/assets/json/img-lorenz.json' | relative_url }}">Sample data</a>
 </nav>
 
