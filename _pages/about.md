@@ -17,12 +17,12 @@ announcements:
       <p class="home-tagline">Machine learning for the physical world.</p>
       <div class="home-bio">
         <p>I am a PhD student at <a href="https://en-soe.westlake.edu.cn/">Westlake University</a>, advised by <a href="https://tailin.org/">Prof. Tailin Wu</a> in the <a href="https://ai4s.lab.westlake.edu.cn/">AI for Scientific Simulation and Discovery Lab</a>. I am also an intern at <a href="https://www.uniforceai.com/">UniforceAI (原力引擎)</a>.</p>
-        <p>My research interests lie at the intersection of artificial intelligence and physics, with a particular focus on AI for magnetically confined fusion.</p>
+        <p>My research interests lie at the intersection of artificial intelligence and physics, spanning scientific machine learning, generative modeling, and AI for PDEs and fluid dynamics.</p>
       </div>
       <ul class="home-topics" aria-label="Research interests">
-        <li>Generative modeling</li>
         <li>Scientific machine learning</li>
-        <li>Magnetic confinement fusion</li>
+        <li>Generative modeling</li>
+        <li>AI for PDEs &amp; fluids</li>
       </ul>
       <nav class="home-social-links" aria-label="Profile links">
         <a href="https://scholar.google.com/citations?user=7yE7WQQAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" aria-hidden="true"></i></a>
